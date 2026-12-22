@@ -5,7 +5,7 @@
  * death) or when the UI requests a run-ending action (exit to hub).
  */
 import { store } from '../state/store.ts';
-import type { DungeonScene } from './scenes/dungeonScene.ts';
+import type { AbilityState, DungeonScene } from './scenes/dungeonScene.ts';
 import type { ItemInstance, PartKind, RhuneInstance } from './data/types.ts';
 import type { PillarDef } from './data/pillars.ts';
 import { recordRunEnd } from './systems/progress.ts';
@@ -20,7 +20,7 @@ export function enterDungeon(): void {
         location: 'dungeon',
         panel: null,
         deathSummary: null,
-        run: { floor: 1, hp: 0, maxHp: 0, kills: 0, killsNeeded: 0, isBossFloor: false, bossHp: 0, bossMaxHp: 0, pillarCount: 0 },
+        run: { floor: 1, hp: 0, maxHp: 0, kills: 0, killsNeeded: 0, isBossFloor: false, bossHp: 0, bossMaxHp: 0, bossName: '', pillarCount: 0, abilities: null, hurtCount: 0 },
     });
 }
 
@@ -42,10 +42,22 @@ export function onRunKillsChange(kills: number, killsNeeded: number): void {
     store.patch({ run: { ...run, kills, killsNeeded } });
 }
 
-export function onRunBossHpChange(hp: number, maxHp: number): void {
+export function onRunBossHpChange(hp: number, maxHp: number, name: string): void {
     const run = store.get().run;
     if (!run) return;
-    store.patch({ run: { ...run, bossHp: hp, bossMaxHp: maxHp } });
+    store.patch({ run: { ...run, bossHp: hp, bossMaxHp: maxHp, bossName: name } });
+}
+
+export function onRunAbilityChange(abilities: AbilityState): void {
+    const run = store.get().run;
+    if (!run) return;
+    store.patch({ run: { ...run, abilities } });
+}
+
+export function onRunHurt(): void {
+    const run = store.get().run;
+    if (!run) return;
+    store.patch({ run: { ...run, hurtCount: run.hurtCount + 1 } });
 }
 
 export function onFloorCleared(floor: number, loot: { items: ItemInstance[]; rhunes: RhuneInstance[]; parts: Partial<Record<PartKind, number>> }): void {

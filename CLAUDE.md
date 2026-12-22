@@ -8,13 +8,15 @@
 - **src/assets/manifest.ts** — Asset list in two tiers: `critical` (awaited by the loading screen) and `deferred` (loads in background).
 - **src/assets/preload.ts** — `warmAssets(onProgress)` via Pixi `Assets` bundles.
 - **src/game/pixiApp.ts** — Pixi v8 `Application` factory: DPR cap, autoDensity, transparent canvas. Pixel-art switches are marked `ADAPT:` here.
-- **src/game/stage.ts** — Design-resolution stage. Scenes position on `stage.root` in design units (`DESIGN_WIDTH` 720); `stage.designHeight()` gives current height in units (1280 at 9:16, up to ~1560 on tall phones). `stage.onResize(cb)` for re-anchoring.
+- **src/game/stage.ts** — Design-resolution stage. Scenes position on `stage.root` in design units (`DESIGN_HEIGHT` 1080); `stage.designWidth()` gives current width in units (1920 at 16:9). `stage.onResize(cb)` for re-anchoring.
 - **src/game/GameCanvas.tsx** — React ↔ Pixi boundary. StrictMode-safe mount/destroy; freezes the ticker while `store.paused`.
-- **src/game/demoScene.ts** — Throwaway demo (bouncing sprite → store → HUD). Replace it, but keep its `createXxxScene(app, stage) → Scene` contract (`{ destroy() }`).
+- **src/game/scenes/** — `hubScene.ts`, `dungeonScene.ts`, following `createXxxScene(app, stage) → Scene` (`{ destroy() }`).
+- **src/game/view/** — Presentation. `look.ts` is the ART SEAM: scenes never draw world objects themselves, they ask the active `Look` (currently `blockoutLook.ts`, a code-drawn greybox). `iso.ts` is the only file that knows the projection; `fx.ts` is pooled combat feedback.
+- **src/game/combat/** — `arena.ts` (layout, collision), `enemyBrain.ts` (behavior). Simulation is in flat ground-plane units; never put screen or isometric math here.
 - **src/ui/** — `App.tsx` (phase router: loading → menu → playing), `LoadingScreen.tsx`, `MainMenu.tsx`, `Hud.tsx` — Tailwind reference screens.
 - **src/styles/app.css** — Tailwind import, `@theme` palette, device-frame CSS (`#app-frame`), safe-area utilities.
 - **index.html** — Locked mobile viewport, inline boot cover with 4s safety fade (never a stuck black screen), React root `#root`.
-- **public/** — Small static assets (<100KB). `public/images/placeholder.png` is the demo sprite.
+- **public/** — Small static assets (<100KB).
 - **public/cdn-assets/** — Large assets deployed to CDN. Load at runtime via `RundotGameAPI.cdn.fetchAsset('name.png')` → blob URL → `Assets.load({ src: blobUrl, loadParser: 'loadTextures' })` → revoke the blob URL.
 - **public/thumbnail.jpg** — Placeholder game tile. MUST be replaced with real art (exactly 512×512 JPG) before deploying; `rundot deploy` rejects placeholders and wrong dimensions.
 - **vite.config.ts** — `base: './'` (required), `rundotGameLibrariesPlugin()` + React + Tailwind plugins, esnext target (SDK and boot path use top-level await).
@@ -24,7 +26,7 @@
 
 - **Layering** — React owns navigation (which screen exists); Pixi owns the game. Both live inside the CSS device frame `#app-frame`, so canvas and DOM UI always align. UI overlays are `pointer-events-none`; controls opt back in.
 - **Game → UI** — `store.patch()` on discrete events (score, wave, popups), never per-frame. **UI → game** — a store field the scene reads, or a direct function call into the scene module.
-- **Coordinates** — Never raw pixels. Width is always 720 design units; anchor vertical layout off `stage.designHeight()` and re-anchor in `stage.onResize()`. Keep must-see content in the top 1280 units or bottom-anchor it. Landscape games invert the pattern (see `ADAPT:` in stage.ts).
+- **Coordinates** — Never raw pixels. This game is landscape 16:9: the design height is always 1080 (`DESIGN_HEIGHT` in stage.ts). World objects live on the ground plane and go through `project()`; world framing is the camera's zoom.
 - **SDK posture** — Every `RundotGameAPI` call can reject; everything is try/catch'd, and the game must boot and run in a plain browser without the host. `initSdk()` runs before any other SDK call.
 - **Lifecycles** — onPause/onResume: freeze/unfreeze (store.paused → ticker). onSleep: persist progress (the reliable hook). onQuit: last-chance flush (may not fire on hard close). Never fire fresh SDK RPCs from sleep/quit handlers.
 - **Assets** — Bundled assets go in `src/assets/manifest.ts` (critical vs deferred) and are warmed at boot with progress. CDN assets (`public/cdn-assets/`) load on demand via `RundotGameAPI.cdn.fetchAsset()`.

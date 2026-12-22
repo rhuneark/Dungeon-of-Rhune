@@ -8,6 +8,7 @@
  * store every frame re-renders React every frame.
  */
 import { useSyncExternalStore } from 'react';
+import type { AbilityState } from '../game/scenes/dungeonScene.ts';
 import { defaultSaveData, type ItemInstance, type RhuneInstance, type SaveData } from '../game/data/types.ts';
 
 export type Phase = 'loading' | 'menu' | 'playing';
@@ -31,7 +32,12 @@ export interface RunHud {
     isBossFloor: boolean;
     bossHp: number;
     bossMaxHp: number;
+    bossName: string;
     pillarCount: number;
+    /** Dash charges + slam meter; null until the scene reports in. */
+    abilities: AbilityState | null;
+    /** Increments on every hit taken — the HUD keys its damage flash off it. */
+    hurtCount: number;
 }
 
 export interface Toast {

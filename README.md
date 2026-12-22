@@ -13,9 +13,8 @@ npm install
 npm run dev            # opens the game at http://localhost:5173
 ```
 
-You should see: black cover → loading bar → main menu → Play → a free-roam hub (chest, armor
-rack, tier statue, blacksmith, multiplayer portal, dungeon entrance) → Enter Dungeon →
-dodge-and-auto-fire combat.
+You should see: black cover → loading bar → main menu → Play → an isometric hub you walk
+around → Enter Dungeon → telegraphed combat with dash, slam and auto-attacking gear.
 
 ```bash
 npm run build
@@ -25,62 +24,61 @@ rundot deploy          # or: npm run deploy
 Before your first deploy, replace `public/thumbnail.jpg` with real game art — **exactly
 512×512, JPG** — and confirm `game.config.prod.json` has a real `gameId` (from `rundot init`).
 
+## Controls
+
+| | Keyboard / mouse | Touch |
+|---|---|---|
+| Move | WASD / arrows, or hold left mouse | Hold anywhere |
+| Dash (2 charges, invulnerable) | Space or Shift | Dash button |
+| Slam (needs a full meter) | Q or right-click | Slam button |
+| Use station / pick Pillar | E, or click it | Tap it |
+| Bag / Build | I / C | HUD buttons |
+
 ## Core Loop
 
-1. Spawn in the hub and walk around freely (WASD/arrows, or hold the pointer anywhere and the
-   idiot walks toward it — no drag origin, works the same from any part of the screen). Six
-   stations are scattered around the room; each is always tappable, and glows when you're near.
-2. Walk to (or tap) the **Tier Statue** to pick a difficulty (persists until changed; higher
-   tiers unlock by reaching a floor-depth threshold in the current one).
-3. Walk to (or tap) **Enter Dungeon** to drop into an endless arena at the selected tier.
-4. Same movement scheme as the hub. Equipped hand-slot gear auto-fires at the nearest enemy;
-   Rhunes layer on top — some are plain stat bonuses, others are build-defining: on-hit status
-   procs (slow/burn/poison/shock/stun), a trail that follows your movement, an aura around you,
-   or an amplifier that doubles all damage of one element. A Rhune of Frostfall (ice trail that
-   slows) and a Rhune of Absolute Zero (ice damage x2) turn "walk near things" into a build.
-5. Clear a floor's kill quota → loot drops (glow color = rarity) → floor counter increments →
-   next arena, slightly harder.
-6. Die, or tap **Exit**, to return to the hub. Reaching a tier's floor threshold unlocks the
-   next tier at the statue.
-7. Back in the hub: the **Chest** is where you equip/unequip/salvage loot. The **Armor Rack**
-   is a read-only "check me out" card — equipped gear, stats, and milestones, no actions. The
-   **Blacksmith** spends salvage currency to reroll an item's affix values or craft a fresh item
-   of a chosen kind. The **Multiplayer Portal** is visible but disabled for v1.
+1. Pick a tier at the Dungeon Entrance and drop in. Gear attacks on its own when something is
+   in reach; your job is position, dash timing, and when to spend the slam.
+2. Every enemy attack is drawn on the floor before it lands, and the drawing is the hitbox.
+   Touching an enemy never hurts. Columns block bodies and enemy shots, not yours.
+3. **Perfect dodge**: dash through a hit as it lands and enemies crawl for a second, your
+   weapons refresh, and the slam meter jumps. Kills and hits also fill the meter.
+4. Clear the floor → loot bursts from the last kill → choose one of two Pillars (run-long
+   buffs; red-spiked ones are risk/reward) → next floor. Every 10th floor is a boss.
+5. Die or Exit to return to the hub. Depth unlocks tiers; loot, Rhunes, crafting, bounties and
+   the skill tree all feed the next run. Opening a panel mid-run pauses it.
 
-## World & Camera
+## Rendering, and how to change the art
 
-Both the hub and dungeon are fixed 1920×1080 worlds (`src/game/world.ts`) — bigger than the
-on-screen viewport on purpose. `src/game/camera.ts` pans a follow-camera around inside those
-bounds (clamped to the edges, smoothed), reusing `stage.ts`'s existing device-fit scale
-unchanged, so bigger screens still render bigger with no extra work. `src/game/input.ts` is the
-shared movement input: WASD/arrow keys, plus "hold anywhere, walk toward the pointer" for
-mouse/touch — deliberately not a drag-origin joystick, since that read as stiff/inconsistent
-on desktop.
+There is no art yet, on purpose. The world is a greybox of lit prisms drawn in code.
+
+- The simulation runs on a flat ground plane; `src/game/view/iso.ts` is the only file that
+  knows the view is isometric. Its two constants set the camera angle.
+- Everything visible in the world comes through the `Look` interface in
+  `src/game/view/look.ts`. `blockoutLook.ts` is the current implementation. A new art
+  direction is a new `Look` file plus one changed line in `createLook()`; gameplay is untouched.
+- Hitstop, shake, sparks, telegraphs and damage numbers live in `view/fx.ts` and `camera.ts`
+  and carry over to any look. Combat-feel numbers are the `FEEL` table in `dungeonScene.ts`.
 
 ## Where Things Live
 
 ```
-src/main.tsx                    // boot sequence — loads the save, grants a starter kit, mounts React
-src/state/store.ts               // UI-facing store: phase, location (hub/dungeon), panel, save, run HUD
-src/game/world.ts                 // fixed WORLD_WIDTH/HEIGHT the camera pans around inside
-src/game/camera.ts                // clamped follow-camera + worldToScreen, layered on stage.ts's scale
-src/game/input.ts                 // shared WASD + hold-anywhere-to-move pointer tracking
-src/game/data/                   // static tables: rarity, base types, affixes, tiers, enemies, rhunes (effect defs)
-src/game/systems/rhuneRuntime.ts     // rarity-scaled Rhune proc/aura/trail/elementAmp resolution + UI descriptions
-src/game/systems/procAffixRuntime.ts // rarity-scaled item proc-affix resolution + UI descriptions
-src/game/systems/                    // item rolling, stat aggregation, save/load, tier-unlock progress, blacksmith
-src/game/scenes/hubScene.ts      // free-roam hub: player avatar, 6 stations, proximity glow
-src/game/scenes/dungeonScene.ts  // the arena: movement, auto-fire, enemies, loot, floor pacing
-src/game/dungeonController.ts    // bridges dungeon scene events -> store + persistence
-src/game/GameCanvas.tsx          // React <-> Pixi boundary; swaps hub/dungeon scenes by location
-src/ui/panels/                   // Loadout (equip/salvage), Armor Rack (read-only), Blacksmith, Tier Statue, Portal, Death
-game.config.prod.json            // generated by `rundot init` — do not edit manually
+src/game/scenes/dungeonScene.ts   // a run: rules, damage, abilities, floors, loot
+src/game/scenes/hubScene.ts       // the hub and its stations
+src/game/combat/arena.ts          // floor layout + collision
+src/game/combat/enemyBrain.ts     // enemy behavior (approach, wind up, act, recover)
+src/game/data/enemies.ts          // enemy + boss roster and their attack patterns
+src/game/data/                    // rarity, base types, affixes, tiers, rhunes, pillars, skills
+src/game/systems/                 // item rolling, stats, save, progression, crafting, quests
+src/game/view/                    // iso projection, Look interface, greybox look, effects
+src/game/camera.ts, input.ts      // follow camera + shake; movement + buffered actions
+src/game/dungeonController.ts     // scene events -> store + persistence
+src/ui/                           // React: HUD, run overlay, panels
 ```
 
 ## First-Playable Scope (v1)
 
 - 4 starting tiers (The Whimper / The Ruckus / The Mayhem / The Oblivion), floor-depth gated.
-- Solo endless floors, joystick/mouse dodge, auto-fire gear (melee AoE, ranged projectiles,
+- Solo endless floors, dash/slam plus auto-attacking gear (melee AoE, ranged projectiles,
   multi-shot/pierce/splash on ranged, elemental damage that can be independently amplified per
   element).
 - 9 hand base types (Hammer, Dagger, Axe, Frostbrand, Wand, Bow, Staff, Orb, Shield) + 3-4 base

@@ -1,32 +1,55 @@
 /**
- * Shared movement input for hub + dungeon: WASD/arrow keys, and "hold
- * anywhere, move toward the pointer" for mouse/touch — no drag origin, so
- * clicking down in a different spot each time doesn't change the feel (the
- * old joystick reset its origin per-press, which read as stiff/inconsistent
- * on mouse). Scenes convert the player's world position to screen space via
- * Camera.worldToScreen and point toward pointer.x/y themselves each tick,
- * since only the scene knows where the player currently is.
+ * Shared input for hub + dungeon. Movement: WASD/arrows, or hold anywhere and
+ * walk toward the pointer (no drag origin). Actions (dash, slam, interact)
+ * come from keys, right-click, or on-screen buttons, and are BUFFERED briefly
+ * so a press that lands a few frames early — mid-swing, during hitstop —
+ * still counts instead of being eaten.
  */
-import type { Application } from 'pixi.js';
+import type { Application, FederatedPointerEvent } from 'pixi.js';
+import type { Camera } from './camera.ts';
+import { screenDirToWorld, type Vec } from './view/iso.ts';
 
 const MOVE_KEYS = new Set(['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright']);
 
-export interface PointerState {
-    active: boolean;
-    x: number;
-    y: number;
+export type Action = 'dash' | 'slam' | 'interact';
+const ACTION_KEYS: Record<string, Action> = { ' ': 'dash', shift: 'dash', q: 'slam', e: 'interact' };
+const BUFFER_MS = 160;
+
+const pressedAt = new Map<Action, number>();
+
+/** Trigger an action from anywhere (HUD touch buttons use this). */
+export function pressAction(action: Action): void {
+    pressedAt.set(action, performance.now());
+}
+
+/** True once per press, if it happened within the buffer window. */
+export function consumeAction(action: Action): boolean {
+    const at = pressedAt.get(action);
+    if (at === undefined) return false;
+    pressedAt.delete(action);
+    return performance.now() - at <= BUFFER_MS;
+}
+
+/** Like consumeAction, but leaves the press buffered so a not-yet-ready ability can still pick it up. */
+export function peekAction(action: Action): boolean {
+    const at = pressedAt.get(action);
+    return at !== undefined && performance.now() - at <= BUFFER_MS;
 }
 
 export interface InputTracker {
-    pointer: PointerState;
-    /** Normalized keyboard direction, {0,0} when no movement key is held. */
-    keyboardDir(): { x: number; y: number };
+    /** Unit direction on the ground plane, or {0,0}. Pointer-hold wins over keys. */
+    moveDir(from: Vec, camera: Camera): Vec;
     destroy(): void;
 }
 
+const POINTER_DEADZONE = 14; // world units
+
 export function createInputTracker(app: Application): InputTracker {
     const keys = new Set<string>();
-    const pointer: PointerState = { active: false, x: 0, y: 0 };
+    let pointerId: number | null = null;
+    let px = 0;
+    let py = 0;
+    pressedAt.clear();
 
     const isTypingTarget = (target: EventTarget | null) =>
         target instanceof HTMLElement && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA');
@@ -34,67 +57,72 @@ export function createInputTracker(app: Application): InputTracker {
     const onKeyDown = (e: KeyboardEvent) => {
         if (isTypingTarget(e.target)) return;
         const key = e.key.toLowerCase();
-        if (MOVE_KEYS.has(key)) e.preventDefault();
+        const action = ACTION_KEYS[key];
+        // preventDefault also stops Space from "clicking" whichever HUD button was used last.
+        if (MOVE_KEYS.has(key) || key === ' ') e.preventDefault();
+        if (action && !e.repeat) pressAction(action);
         keys.add(key);
     };
-    const onKeyUp = (e: KeyboardEvent) => {
-        keys.delete(e.key.toLowerCase());
+    const onKeyUp = (e: KeyboardEvent) => keys.delete(e.key.toLowerCase());
+    const release = () => {
+        // Alt-tabbing mid-run must not leave you walking forever.
+        keys.clear();
+        pointerId = null;
     };
+    const onContextMenu = (e: Event) => e.preventDefault();
+
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('keyup', onKeyUp);
+    window.addEventListener('blur', release);
+    app.canvas.addEventListener('contextmenu', onContextMenu);
 
     app.stage.eventMode = 'static';
     app.stage.hitArea = app.screen;
-    const onPointerDown = (e: any) => {
-        pointer.active = true;
-        pointer.x = e.global.x;
-        pointer.y = e.global.y;
+    const onPointerDown = (e: FederatedPointerEvent) => {
+        if (e.button === 2) {
+            pressAction('slam');
+            return;
+        }
+        if (pointerId !== null) return; // second finger: keep steering with the first
+        pointerId = e.pointerId;
+        px = e.global.x;
+        py = e.global.y;
     };
-    const onPointerMove = (e: any) => {
-        pointer.x = e.global.x;
-        pointer.y = e.global.y;
+    const onPointerMove = (e: FederatedPointerEvent) => {
+        if (e.pointerId !== pointerId) return;
+        px = e.global.x;
+        py = e.global.y;
     };
-    const onPointerUp = () => {
-        pointer.active = false;
+    // Window-level so releasing over the HUD, a panel, or outside the page still counts.
+    const onPointerUp = (e: PointerEvent) => {
+        if (e.pointerId === pointerId && e.button !== 2) pointerId = null;
     };
     app.stage.on('pointerdown', onPointerDown);
-    app.stage.on('pointermove', onPointerMove);
-    app.stage.on('pointerup', onPointerUp);
-    app.stage.on('pointerupoutside', onPointerUp);
+    app.stage.on('globalpointermove', onPointerMove);
+    window.addEventListener('pointerup', onPointerUp);
+    window.addEventListener('pointercancel', onPointerUp);
 
     return {
-        pointer,
-        keyboardDir() {
-            let x = 0;
-            let y = 0;
-            if (keys.has('w') || keys.has('arrowup')) y -= 1;
-            if (keys.has('s') || keys.has('arrowdown')) y += 1;
-            if (keys.has('a') || keys.has('arrowleft')) x -= 1;
-            if (keys.has('d') || keys.has('arrowright')) x += 1;
-            const len = Math.hypot(x, y);
-            return len > 0 ? { x: x / len, y: y / len } : { x: 0, y: 0 };
+        moveDir(from, camera) {
+            if (pointerId !== null) {
+                const t = camera.screenToWorld(px, py);
+                const dx = t.x - from.x;
+                const dy = t.y - from.y;
+                const d = Math.hypot(dx, dy);
+                return d < POINTER_DEADZONE ? { x: 0, y: 0 } : { x: dx / d, y: dy / d };
+            }
+            const held = (a: string, b: string) => (keys.has(a) || keys.has(b) ? 1 : 0);
+            return screenDirToWorld(held('d', 'arrowright') - held('a', 'arrowleft'), held('s', 'arrowdown') - held('w', 'arrowup'));
         },
         destroy() {
             window.removeEventListener('keydown', onKeyDown);
             window.removeEventListener('keyup', onKeyUp);
+            window.removeEventListener('blur', release);
+            window.removeEventListener('pointerup', onPointerUp);
+            window.removeEventListener('pointercancel', onPointerUp);
+            app.canvas?.removeEventListener('contextmenu', onContextMenu);
             app.stage.off('pointerdown', onPointerDown);
-            app.stage.off('pointermove', onPointerMove);
-            app.stage.off('pointerup', onPointerUp);
-            app.stage.off('pointerupoutside', onPointerUp);
+            app.stage.off('globalpointermove', onPointerMove);
         },
     };
-}
-
-/** Shared "hold anywhere, walk toward the pointer" direction math. */
-export function pointerMoveDirection(
-    pointer: PointerState,
-    playerScreen: { x: number; y: number },
-    deadzonePx = 6
-): { x: number; y: number } | null {
-    if (!pointer.active) return null;
-    const dx = pointer.x - playerScreen.x;
-    const dy = pointer.y - playerScreen.y;
-    const dist = Math.hypot(dx, dy);
-    if (dist < deadzonePx) return { x: 0, y: 0 };
-    return { x: dx / dist, y: dy / dist };
 }

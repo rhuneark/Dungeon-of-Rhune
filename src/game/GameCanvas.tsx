@@ -17,7 +17,7 @@ import { createStage, type Stage } from './stage.ts';
 import { createHubScene } from './scenes/hubScene.ts';
 import { createDungeonScene } from './scenes/dungeonScene.ts';
 import type { Scene } from './stage.ts';
-import { store, useStore } from '../state/store.ts';
+import { store, useStore, type AppState } from '../state/store.ts';
 import { aggregateStats } from './systems/inventory.ts';
 import {
     dungeonSceneRef,
@@ -25,9 +25,11 @@ import {
     onDeath,
     onFloorCleared,
     onPillarChosen,
+    onRunAbilityChange,
     onRunBossHpChange,
     onRunFloorChange,
     onRunHpChange,
+    onRunHurt,
     onRunKillsChange,
 } from './dungeonController.ts';
 
@@ -54,6 +56,8 @@ function mountSceneFor(location: 'hub' | 'dungeon', app: Application, stage: Sta
         procAffixes,
         skillTree,
         onHpChange: onRunHpChange,
+        onHurt: onRunHurt,
+        onAbilityChange: onRunAbilityChange,
         onFloorChange: onRunFloorChange,
         onKillsChange: onRunKillsChange,
         onBossHpChange: onRunBossHpChange,
@@ -66,10 +70,15 @@ function mountSceneFor(location: 'hub' | 'dungeon', app: Application, stage: Sta
     return dungeon;
 }
 
+function isFrozen(s: AppState): boolean {
+    return s.paused || (s.location === 'dungeon' && s.panel !== null);
+}
+
 export default function GameCanvas() {
     const hostRef = useRef<HTMLDivElement | null>(null);
     const appRef = useRef<Application | null>(null);
-    const paused = useStore((s) => s.paused);
+    // Host pause, or a panel opened mid-run (checking your bag shouldn't get you killed).
+    const paused = useStore(isFrozen);
     const location = useStore((s) => s.location);
 
     useEffect(() => {
@@ -85,7 +94,7 @@ export default function GameCanvas() {
             appRef.current = app;
             stage = createStage(app);
             scene = mountSceneFor(location, app, stage);
-            if (store.get().paused) app.ticker.stop();
+            if (isFrozen(store.get())) app.ticker.stop();
         })();
         return () => {
             disposed = true;
@@ -99,7 +108,7 @@ export default function GameCanvas() {
         };
     }, [location]);
 
-    // Host lifecycle pause/resume → freeze/unfreeze the whole ticker.
+    // Pause/resume → freeze/unfreeze the whole ticker.
     useEffect(() => {
         const app = appRef.current;
         if (!app) return;

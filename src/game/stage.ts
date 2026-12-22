@@ -20,11 +20,9 @@ export interface Scene {
 }
 
 /**
- * ADAPT: the game's design height, in units — matches WORLD_HEIGHT (see
- * world.ts) exactly, so 1 design unit = 1 world unit and the 1920x1080 hub/
- * dungeon world fills the 16:9 frame edge-to-edge with NO camera zoom (a
- * smaller value here was the earlier "massively enlarged" bug: it made
- * every world unit map to far more screen pixels than intended).
+ * ADAPT: the game's design height, in units — 1920x1080 at the
+ * frame's 16:9. How much of the world that shows is the camera's zoom (see
+ * camera.ts), so tune zoom per scene there and leave this alone.
  */
 export const DESIGN_HEIGHT = 1080;
 

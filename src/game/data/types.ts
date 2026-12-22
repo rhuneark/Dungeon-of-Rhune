@@ -142,7 +142,7 @@ export interface BaseTypeDef {
     baseStats: StatBlock;
     /** id into AFFIX_POOLS — which affixes this base type can roll. */
     affixPoolId: string;
-    /** Pixi Graphics draw color for the placeholder icon/world sprite. */
+    /** Identity color, used by UI icons and whichever Look is active. */
     color: number;
 }
 
@@ -270,6 +270,26 @@ export interface TierDef {
     pillarsEnabled: boolean;
 }
 
+/**
+ * How an enemy hurts you. Every attack is telegraphed: `windup` seconds of
+ * warning drawn on the floor at its exact hit area, then it lands. Nothing
+ * deals damage by merely touching you, so every hit taken was avoidable.
+ */
+export type AttackDef =
+    /** Smash a circle just in front of itself. */
+    | { kind: 'strike'; range: number; windup: number; radius: number; recover: number; damageMult: number }
+    /** Commit to a straight line and dash along it. */
+    | { kind: 'charge'; range: number; windup: number; length: number; width: number; speed: number; recover: number; damageMult: number }
+    /** Lob onto where you're standing (leads your movement slightly). */
+    | { kind: 'lob'; range: number; windup: number; radius: number; recover: number; damageMult: number; count?: number }
+    /** Ring or fan of slow projectiles; columns block them. */
+    | { kind: 'volley'; range: number; windup: number; count: number; spread: number; speed: number; recover: number; damageMult: number }
+    /** Call in reinforcements. */
+    | { kind: 'summon'; range: number; windup: number; defId: string; count: number; recover: number; damageMult: number };
+
+/** Silhouette family — one per combat role, so shape alone tells you what to expect. */
+export type EnemyShape = 'stub' | 'wedge' | 'stack' | 'slab';
+
 export interface EnemyDef {
     id: string;
     name: string;
@@ -278,6 +298,15 @@ export interface EnemyDef {
     speed: number;
     radius: number;
     color: number;
+    shape: EnemyShape;
+    /** Tries to hold this distance instead of closing in (ranged). */
+    keepDistance?: number;
+    /** Relative spawn frequency. */
+    weight: number;
+    /** First floor it can appear on, so roles are introduced one at a time. */
+    minFloor: number;
+    /** Bosses cycle through these in order; regular enemies have one. */
+    attacks: AttackDef[];
 }
 
 /**

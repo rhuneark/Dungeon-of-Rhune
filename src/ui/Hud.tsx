@@ -1,13 +1,14 @@
 /**
  * In-game HUD: a React overlay above the Pixi canvas. Content adapts to
  * store.location — the hub shows currency/tier chrome, the dungeon shows
- * the live run readout (floor, HP, kill quota) plus the Exit button.
+ * floor progress plus RunOverlay (health, abilities, boss bar).
  *
  * Pattern to keep: the overlay itself is pointer-events-none so taps fall
  * through to the canvas; each interactive control opts back in with
  * pointer-events-auto.
  */
 import { useEffect } from 'react';
+import RunOverlay from './RunOverlay.tsx';
 import { store, useStore } from '../state/store.ts';
 import { getTier } from '../game/data/tiers.ts';
 import { requestExitToHub } from '../game/dungeonController.ts';
@@ -55,33 +56,12 @@ export default function Hud() {
                         <span className="ml-3 text-white/70">{save.currency}◆</span>
                     </div>
                 ) : (
-                    <div className="pointer-events-auto flex flex-col gap-1 rounded-xl bg-black/50 px-4 py-2">
-                        <div className="text-lg font-bold tabular-nums">
-                            Floor {run?.floor ?? 1}
-                            {run?.isBossFloor && <span className="ml-2 text-xs font-bold uppercase tracking-wide text-red-400">Boss</span>}
+                    <div className="flex flex-col gap-1 rounded-xl bg-black/50 px-4 py-2">
+                        <div className="text-lg font-bold tabular-nums">Floor {run?.floor ?? 1}</div>
+                        <div className="text-[11px] text-white/50">
+                            {run?.isBossFloor ? 'Boss floor' : `Kills ${run?.kills ?? 0}/${run?.killsNeeded ?? 0}`}
+                            {run && run.pillarCount > 0 ? ` · Pillars ${run.pillarCount}` : ''}
                         </div>
-                        <div className="h-2 w-36 overflow-hidden rounded-full bg-white/10">
-                            <div
-                                className="h-full rounded-full bg-red-500 transition-[width] duration-150"
-                                style={{ width: `${run ? Math.max(0, (run.hp / Math.max(1, run.maxHp)) * 100) : 100}%` }}
-                            />
-                        </div>
-                        {run?.isBossFloor && run.bossMaxHp > 0 ? (
-                            <>
-                                <div className="mt-0.5 h-2 w-36 overflow-hidden rounded-full bg-white/10">
-                                    <div
-                                        className="h-full rounded-full bg-amber-400 transition-[width] duration-150"
-                                        style={{ width: `${Math.max(0, (run.bossHp / Math.max(1, run.bossMaxHp)) * 100)}%` }}
-                                    />
-                                </div>
-                                <div className="text-[11px] text-white/50">Boss HP</div>
-                            </>
-                        ) : (
-                            <div className="text-[11px] text-white/50">
-                                Kills {run?.kills ?? 0}/{run?.killsNeeded ?? 0}
-                                {run && run.pillarCount > 0 ? ` · Pillars ${run.pillarCount}` : ''}
-                            </div>
-                        )}
                     </div>
                 )}
 
@@ -134,6 +114,7 @@ export default function Hud() {
                     )}
                 </div>
             </div>
+            {location === 'dungeon' && run && <RunOverlay run={run} />}
             {paused && (
                 <div className="absolute inset-0 flex items-center justify-center bg-black/60">
                     <p className="text-2xl font-bold">Paused</p>

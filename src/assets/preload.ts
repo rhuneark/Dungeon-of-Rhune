@@ -3,8 +3,7 @@
  * bundle, with progress), then background-loads the deferred bundle.
  *
  * Failure posture: a missing asset must never brick boot. Errors are logged
- * and boot continues — Pixi falls back at use time (and the demo scene
- * generates a texture if the placeholder is absent).
+ * and boot continues.
  */
 import { Assets } from 'pixi.js';
 import { MANIFEST, CRITICAL_BUNDLES, DEFERRED_BUNDLES } from './manifest.ts';

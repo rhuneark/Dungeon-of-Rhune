@@ -28,10 +28,9 @@ export const MANIFEST: Manifest = {
         {
             name: 'critical',
             assets: [
-                // ADAPT: replace with the game's real first-screen assets.
-                // Reference loaded assets by alias: Assets.get('placeholder'),
-                // Sprite.from('placeholder').
-                { alias: 'placeholder', src: 'images/placeholder.png' },
+                // Empty on purpose: the current look (view/blockoutLook.ts) is
+                // drawn entirely in code. When an art direction lands, its
+                // textures go here and its Look reads them by alias.
             ],
         },
         {

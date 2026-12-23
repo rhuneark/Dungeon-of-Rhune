@@ -26,6 +26,8 @@ export interface Camera {
     shake(amount: number): void;
     /** Zoom kick, e.g. 0.04 = 4% closer for an instant. */
     punch(amount: number): void;
+    /** What the view is centered on, in projected space. */
+    center(): Vec;
     /** Screen (CSS px) → ground-plane point under it. */
     screenToWorld(px: number, py: number): Vec;
     destroy(): void;
@@ -79,6 +81,7 @@ export function createCamera(stage: Stage, world: Container, opts: CameraOptions
         punch(amount) {
             if (!reducedMotion) kick = Math.max(kick, amount);
         },
+        center: () => cam,
         screenToWorld(px, py) {
             const s = stage.scale();
             return unproject((px / s - world.position.x) / world.scale.x, (py / s - world.position.y) / world.scale.y);

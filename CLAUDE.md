@@ -11,8 +11,8 @@
 - **src/game/stage.ts** — Design-resolution stage. Scenes position on `stage.root` in design units (`DESIGN_HEIGHT` 1080); `stage.designWidth()` gives current width in units (1920 at 16:9). `stage.onResize(cb)` for re-anchoring.
 - **src/game/GameCanvas.tsx** — React ↔ Pixi boundary. StrictMode-safe mount/destroy; freezes the ticker while `store.paused`.
 - **src/game/scenes/** — `hubScene.ts`, `dungeonScene.ts`, following `createXxxScene(app, stage) → Scene` (`{ destroy() }`).
-- **src/game/view/** — Presentation. `look.ts` is the ART SEAM: scenes never draw world objects themselves, they ask the active `Look` (currently `blockoutLook.ts`, a code-drawn greybox). `iso.ts` is the only file that knows the projection; `fx.ts` is pooled combat feedback.
-- **src/game/combat/** — `arena.ts` (layout, collision), `enemyBrain.ts` (behavior). Simulation is in flat ground-plane units; never put screen or isometric math here.
+- **src/game/view/** — Presentation. `look.ts` is the ART SEAM: scenes never draw world objects themselves, they ask the active `Look`. `lit/` holds three switchable candidates (`store.look`, keys 1/2/3) built from procedural 3D meshes and one custom WebGL2 shader; looks must never hold gameplay state, because the dungeon swaps them mid-run (`swapLook`). `iso.ts` is the only file that knows the projection; `fx.ts` is pooled combat feedback.
+- **src/game/combat/** — `arena.ts` (layout, collision, pits), `enemyBrain.ts` (behavior). Simulation is in flat ground-plane units; never put screen or isometric math here.
 - **src/ui/** — `App.tsx` (phase router: loading → menu → playing), `LoadingScreen.tsx`, `MainMenu.tsx`, `Hud.tsx` — Tailwind reference screens.
 - **src/styles/app.css** — Tailwind import, `@theme` palette, device-frame CSS (`#app-frame`), safe-area utilities.
 - **index.html** — Locked mobile viewport, inline boot cover with 4s safety fade (never a stuck black screen), React root `#root`.

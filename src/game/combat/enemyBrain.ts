@@ -46,6 +46,8 @@ export interface Brain {
     /** Interrupt whatever it was doing (stun, slam). */
     cancel(recover: number): void;
     isAttacking(): boolean;
+    /** Mid-rush: committed to a line and not looking where it's going. */
+    isCharging(): boolean;
     destroy(): void;
 }
 
@@ -194,6 +196,7 @@ export function createBrain(body: BrainBody): Brain {
             if (phase !== 'approach') rest(recover);
             else timer = Math.max(timer, recover);
         },
+        isCharging: () => phase === 'charge',
         isAttacking: () => phase === 'windup' || phase === 'charge',
         destroy: clearMarks,
     };

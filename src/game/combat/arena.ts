@@ -1,8 +1,8 @@
 /**
  * The dungeon floor as the simulation sees it: a square slab with round
- * columns standing on it. Columns block bodies and hostile projectiles (they
- * are cover), but not the player's own shots — auto-aim firing into a pillar
- * would feel like a bug.
+ * columns standing on it and round pits sunk into it. Columns block bodies and
+ * hostile projectiles (they are cover), but not the player's own shots —
+ * auto-aim firing into a pillar would feel like a bug.
  */
 import type { Vec } from '../view/iso.ts';
 
@@ -11,6 +11,10 @@ const EDGE_MARGIN = 45;
 
 export interface Column extends Vec {
     radius: number;
+    /** A hole instead of a column: blocks walking, but not shots or dashes — and anything knocked in hard enough is gone. */
+    pit?: boolean;
+    /** A Pillar choice standing in the arena; drawn separately. */
+    pillar?: boolean;
 }
 
 export interface ArenaLayout {
@@ -29,12 +33,15 @@ export function rollColumns(isBoss: boolean, keepClear: Vec): Column[] {
             .filter((c) => Math.hypot(c.x - keepClear.x, c.y - keepClear.y) > 130);
     }
     const out: Column[] = [];
-    const wanted = 4 + Math.floor(Math.random() * 4);
+    const pits = 1 + Math.floor(Math.random() * 3);
+    const wanted = pits + 3 + Math.floor(Math.random() * 3);
     for (let tries = 0; tries < 80 && out.length < wanted; tries++) {
+        const pit = out.filter((o) => o.pit).length < pits;
         const c: Column = {
             x: 170 + Math.random() * (ARENA_SIZE - 340),
             y: 170 + Math.random() * (ARENA_SIZE - 340),
-            radius: 28 + Math.random() * 20,
+            radius: pit ? 62 + Math.random() * 24 : 28 + Math.random() * 20,
+            pit,
         };
         const far = (p: Vec, d: number) => Math.hypot(p.x - c.x, p.y - c.y) > d;
         // The middle stays open: that's where the Pillar choice stands between floors.
@@ -66,8 +73,9 @@ export function collide(body: Vec, radius: number, columns: Column[]): void {
     body.y = Math.min(Math.max(body.y, lo), hi);
 }
 
+/** With `pad` (looking for standing room) pits count; without it (does this stop a shot?) they don't. */
 export function insideColumn(p: Vec, columns: Column[], pad = 0): boolean {
-    return columns.some((c) => Math.hypot(p.x - c.x, p.y - c.y) < c.radius + pad);
+    return columns.some((c) => (!c.pit || pad > 0) && Math.hypot(p.x - c.x, p.y - c.y) < c.radius + pad);
 }
 
 export function outsideArena(p: Vec): boolean {

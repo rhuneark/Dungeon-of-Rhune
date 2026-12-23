@@ -37,7 +37,9 @@ import { createCamera } from '../camera.ts';
 import { consumeAction, createInputTracker, peekAction } from '../input.ts';
 import { createFx } from '../view/fx.ts';
 import { depthOf, GROUND_MATRIX, project, type Vec } from '../view/iso.ts';
-import { createLook, type ActorView, type PropView } from '../view/look.ts';
+import { WORLD_LABEL } from '../view/lit/world.ts';
+import { createLook, type ActorView, type GlowPoint, type LookId, type PropView } from '../view/look.ts';
+import { buildEssence } from '../systems/essence.ts';
 import {
     getAuraConfigs,
     getMoveTrailConfigs,
@@ -75,6 +77,8 @@ export interface AbilityState {
 }
 
 export interface DungeonSceneOptions {
+    /** Polled every frame: changing it restyles the run in place. */
+    look(): LookId;
     tier: number;
     stats: Required<StatBlock>;
     weapons: EquippedWeapon[];
@@ -167,6 +171,8 @@ interface LootOrb extends Vec {
     collecting: boolean;
     g: Container;
     label: Text;
+    color: number;
+    rank: number;
 }
 
 interface PillarPick extends Vec {
@@ -215,6 +221,10 @@ const FEEL = {
     hitstop: { kill: 0.035, crit: 0.03, slam: 0.09, hurt: 0.07, bossKill: 0.22, spacing: 0.16 },
     rangedReach: 640,
     knockDecay: 9,
+    /** Knocked faster than this, an enemy can't stop at the lip of a pit. */
+    pitFallSpeed: 80,
+    /** A weapon hit toward a pit whose lip is within `reach` is boosted to `push`: line them up, send them in. */
+    pitShove: { reach: 55, push: 620 },
 } as const;
 
 /** Empty hands still fight — badly. */
@@ -222,10 +232,14 @@ const FISTS: Weapon = { role: 'melee', element: 'physical', stats: { damage: 4, 
 
 export function createDungeonScene(app: Application, stage: Stage, opts: DungeonSceneOptions): DungeonScene {
     const tierDef = getTier(opts.tier);
-    const look = createLook();
+    let look = createLook(opts.look(), app.renderer);
+    const pillarsTaken: PillarDef[] = [];
+    const wearBuild = () => look.setEssence(buildEssence(opts.weapons, opts.rhunes, pillarsTaken));
+    wearBuild();
 
     // floor < ground decals < sorted actors < sparks & numbers < labels
     const world = new Container();
+    world.label = WORLD_LABEL;
     const ground = new Container();
     ground.setFromMatrix(GROUND_MATRIX);
     const hazardLayer = new Container();
@@ -234,8 +248,10 @@ export function createDungeonScene(app: Application, stage: Stage, opts: Dungeon
     actors.sortableChildren = true;
     const air = new Container();
     const labels = new Container();
-    const backdrop = new Graphics().rect(-6000, -6000, 12000, 12000).fill(look.background);
-    world.addChild(backdrop, look.arenaFloor({ size: ARENA_SIZE, columns: [] }, tierDef.color), ground, actors, air, labels);
+    const backdrop = new Graphics().rect(-6000, -6000, 12000, 12000).fill(0xffffff);
+    backdrop.tint = look.background;
+    let floorView = look.arenaFloor(ARENA_SIZE, tierDef.color);
+    world.addChild(backdrop, floorView, ground, actors, air, labels);
     stage.root.addChild(world);
 
     const fx = createFx(look, ground, air);
@@ -339,7 +355,7 @@ export function createDungeonScene(app: Application, stage: Stage, opts: Dungeon
     }
 
     // --- player ---
-    const hero = look.hero();
+    let hero = look.hero();
     actors.addChild(hero.root);
     const player = {
         x: ARENA_CENTER.x,
@@ -380,7 +396,8 @@ export function createDungeonScene(app: Application, stage: Stage, opts: Dungeon
     let hazards: Hazard[] = [];
     let pillarPicks: PillarPick[] = [];
     let columns: Column[] = [];
-    let columnViews: PropView[] = [];
+    /** Parallel to `columns`; null for pits, which are part of the floor. */
+    let columnViews: (PropView | null)[] = [];
     let columnRise = 0;
     let lastKill: Vec = { ...ARENA_CENTER };
     let lastFloorLoot: { items: ItemInstance[]; rhunes: RhuneInstance[]; parts: Partial<Record<PartKind, number>> } = { items: [], rhunes: [], parts: {} };
@@ -436,16 +453,63 @@ export function createDungeonScene(app: Application, stage: Stage, opts: Dungeon
     // ---------------------------------------------------------------- floors
 
     function buildColumns() {
-        for (const v of columnViews) v.root.destroy({ children: true });
         columns = rollColumns(isBossFloor(floor), player);
         columnRise = 0;
+        raiseColumns();
+    }
+
+    function raiseColumns() {
+        for (const v of columnViews) v?.root.destroy({ children: true });
         columnViews = columns.map((c) => {
+            if (c.pit || c.pillar) return null;
             const v = look.column(c.radius);
             place(v.root, c.x, c.y);
-            v.setRise(0);
+            v.setRise(columnRise);
             actors.addChild(v.root);
             return v;
         });
+    }
+
+    /** The world changes clothes; the fight doesn't notice. */
+    function swapLook(id: LookId) {
+        const old = look;
+        look = createLook(id, app.renderer);
+        wearBuild();
+        fx.setLook(look);
+        backdrop.tint = look.background;
+        const oldFloor = floorView;
+        floorView = look.arenaFloor(ARENA_SIZE, tierDef.color);
+        world.addChildAt(floorView, 1);
+        oldFloor.destroy({ children: true });
+
+        const shown = hero.root.visible;
+        hero.root.destroy({ children: true });
+        hero = look.hero();
+        hero.root.visible = shown;
+        actors.addChild(hero.root);
+        for (const e of enemies) {
+            e.view.root.destroy({ children: true });
+            e.view = look.enemy(e.def, e.isBoss);
+            actors.addChild(e.view.root);
+        }
+        raiseColumns();
+        const replace = (from: Container, to: Container) => {
+            to.position.copyFrom(from.position);
+            to.zIndex = from.zIndex;
+            to.visible = from.visible;
+            from.destroy({ children: true });
+            actors.addChild(to);
+            return to;
+        };
+        for (const p of projectiles) p.g = replace(p.g, look.projectile(ELEMENT_COLOR[p.element], false));
+        for (const b of bolts) b.g = replace(b.g, look.projectile(look.danger, true));
+        for (const o of lootOrbs) o.g = replace(o.g, look.loot(o.color, o.rank));
+        for (const p of pillarPicks) {
+            p.view.root.destroy({ children: true });
+            p.view = pillarView(p.def, p.x, p.y);
+            p.view.root.on('pointertap', () => resolvePillarChoice(p));
+        }
+        old.destroy();
     }
 
     function startFloor() {
@@ -722,6 +786,7 @@ export function createDungeonScene(app: Application, stage: Stage, opts: Dungeon
         const away = awayFromPlayer(enemy);
         if (source !== 'dot') {
             enemy.view.hit(Math.min(1, finalAmount / enemy.maxHp));
+            look.mark('hit', enemy.x, enemy.y, enemy.def.color, enemy.radius, away);
             fx.burst(enemy.x, enemy.y, enemy.radius, crit ? 0xfbbf24 : 0xffffff, crit ? 7 : 3, crit ? 330 : 210, away);
         }
         if (source === 'weapon') {
@@ -744,12 +809,21 @@ export function createDungeonScene(app: Application, stage: Stage, opts: Dungeon
                 camera.shake(0.1);
             }
             // The knockback stat is a distance; decay turns this velocity into exactly that.
-            const push = (knock + stats.knockback * FEEL.knockDecay) * (enemy.isBoss ? 0.08 : Math.min(1.2, 18 / enemy.radius));
+            let push = (knock + stats.knockback * FEEL.knockDecay) * (enemy.isBoss ? 0.08 : Math.min(1.2, 18 / enemy.radius));
+            if (!enemy.isBoss && headingForPit(enemy, away)) push = Math.max(push, FEEL.pitShove.push);
             enemy.kx += away.x * push;
             enemy.ky += away.y * push;
         }
         if (enemy.isBoss) opts.onBossHpChange(Math.max(0, enemy.hp), enemy.maxHp, enemy.def.name);
         if (enemy.hp <= 0) killEnemy(enemy);
+    }
+
+    function headingForPit(p: Vec, dir: Vec): boolean {
+        return columns.some((c) => {
+            if (!c.pit) return false;
+            const d = Math.hypot(c.x - p.x, c.y - p.y);
+            return d < c.radius + FEEL.pitShove.reach && (c.x - p.x) * dir.x + (c.y - p.y) * dir.y > d * 0.75;
+        });
     }
 
     function awayFromPlayer(p: Vec): Vec {
@@ -759,11 +833,10 @@ export function createDungeonScene(app: Application, stage: Stage, opts: Dungeon
         return { x: dx / d, y: dy / d };
     }
 
-    function killEnemy(enemy: EnemyEntity) {
+    function killEnemy(enemy: EnemyEntity, fell = false) {
         if (enemy.dead) return;
         enemy.dead = true;
         enemy.brain.destroy();
-        enemy.view.destroy();
         enemies = enemies.filter((e) => e !== enemy);
         lastKill = { x: enemy.x, y: enemy.y };
         kills += 1;
@@ -772,6 +845,8 @@ export function createDungeonScene(app: Application, stage: Stage, opts: Dungeon
         opts.onKillsChange(kills, killsNeeded);
 
         const away = awayFromPlayer(enemy);
+        enemy.view.die(away, fell);
+        if (!fell) look.mark('death', enemy.x, enemy.y, enemy.def.color, enemy.radius, enemy.isBoss ? undefined : away);
         fx.burst(enemy.x, enemy.y, enemy.radius, enemy.def.color, enemy.isBoss ? 90 : 9 + Math.round(enemy.radius / 3), enemy.isBoss ? 560 : 290, enemy.isBoss ? undefined : away);
         fx.ring(enemy.x, enemy.y, enemy.radius * 3, enemy.def.color, 0.3);
         if (enemy.isBoss) {
@@ -833,6 +908,7 @@ export function createDungeonScene(app: Application, stage: Stage, opts: Dungeon
         camera.shake(0.35 + weight * 0.6);
         fx.number(player.x, player.y, `-${Math.ceil(taken)}`, look.danger, 1.1);
         fx.burst(player.x, player.y, 20, look.danger, 12, 280);
+        look.mark('hurt', player.x, player.y, look.danger, FEEL.playerRadius);
 
         const thornsHits = zeroTolerance ? 2 : 1;
         for (let i = 0; i < thornsHits; i++) {
@@ -905,6 +981,7 @@ export function createDungeonScene(app: Application, stage: Stage, opts: Dungeon
         if (dash.recharge <= 0) dash.recharge = FEEL.dash.recharge;
         fx.ring(player.x, player.y, 55, 0xffffff, 0.25);
         fx.burst(player.x, player.y, 8, 0xcbd5e1, 8, 220, { x: -d.x, y: -d.y });
+        look.mark('trail', player.x + d.x * 90, player.y + d.y * 90, 0xe2e8f0, 34, d);
         reportAbilities();
     }
 
@@ -928,6 +1005,7 @@ export function createDungeonScene(app: Application, stage: Stage, opts: Dungeon
         fx.ring(x, y, radius * 0.7, 0xf59e0b, 0.7);
         fx.burst(x, y, 4, 0x8b93a7, 34, 460);
         fx.burst(x, y, 10, 0xfbbf24, 22, 360);
+        look.mark('slam', x, y, 0xfbbf24, radius);
         bolts = bolts.filter((b) => {
             if (Math.hypot(b.x - x, b.y - y) > radius) return true;
             fx.burst(b.x, b.y, 18, look.danger, 3, 160);
@@ -974,6 +1052,7 @@ export function createDungeonScene(app: Application, stage: Stage, opts: Dungeon
         const inReach = (e: EnemyEntity) => Math.hypot(e.x - player.x, e.y - player.y) <= radius + e.radius;
         if (!enemies.some(inReach)) return false;
         hero.swing(Math.min(0.34, interval * 0.8));
+        look.mark('swing', player.x, player.y, ELEMENT_COLOR[weapon.element], radius);
         fx.ring(player.x, player.y, radius, ELEMENT_COLOR[weapon.element], 0.22, { from: radius * 0.55, alpha: 0.65 });
         const strikes = twiceAsNice ? 2 : 1;
         for (let s = 0; s < strikes; s++) {
@@ -1051,7 +1130,7 @@ export function createDungeonScene(app: Application, stage: Stage, opts: Dungeon
             label.anchor.set(0.5, 1);
             label.visible = false;
             labels.addChild(label);
-            lootOrbs.push({ ...lastKill, from: { ...lastKill }, to, flight: -i * 0.18, collecting: false, g, label });
+            lootOrbs.push({ ...lastKill, from: { ...lastKill }, to, flight: -i * 0.18, collecting: false, g, label, color, rank: RARITY_ORDER.indexOf(drop.rarity) });
         });
     }
 
@@ -1107,18 +1186,23 @@ export function createDungeonScene(app: Application, stage: Stage, opts: Dungeon
     const PILLAR_REACH = 125;
     const PILLAR_RADIUS = 38;
 
+    function pillarView(def: PillarDef, x: number, y: number): PropView {
+        const view = look.pillar(def.color, def.kind === 'specialized');
+        view.setRise(0);
+        place(view.root, x, y);
+        view.root.eventMode = 'static';
+        view.root.cursor = 'pointer';
+        view.root.hitArea = new Circle(0, -80, 105);
+        actors.addChild(view.root);
+        return view;
+    }
+
     function spawnPillarChoices() {
         pickTwoDistinctPillars().forEach((def, i) => {
             const side = i === 0 ? -1 : 1;
             const x = ARENA_CENTER.x + 135 * side;
             const y = ARENA_CENTER.y - 135 * side;
-            const view = look.pillar(def.color, def.kind === 'specialized');
-            view.setRise(0);
-            place(view.root, x, y);
-            view.root.eventMode = 'static';
-            view.root.cursor = 'pointer';
-            view.root.hitArea = new Circle(0, -80, 105);
-            actors.addChild(view.root);
+            const view = pillarView(def, x, y);
             const tag = def.kind === 'specialized' ? 'RISK\n' : '';
             const label = new Text({
                 text: `${tag}${def.name}\n${def.description}`,
@@ -1133,7 +1217,8 @@ export function createDungeonScene(app: Application, stage: Stage, opts: Dungeon
             view.root.on('pointertap', () => resolvePillarChoice(pick));
             pillarPicks.push(pick);
         });
-        columns = [...columns, ...pillarPicks.map((p) => ({ x: p.x, y: p.y, radius: PILLAR_RADIUS }))];
+        columns = [...columns, ...pillarPicks.map((p) => ({ x: p.x, y: p.y, radius: PILLAR_RADIUS, pillar: true }))];
+        columnViews.push(...pillarPicks.map(() => null));
         camera.shake(0.3);
     }
 
@@ -1141,6 +1226,8 @@ export function createDungeonScene(app: Application, stage: Stage, opts: Dungeon
     function resolvePillarChoice(chosen: PillarPick) {
         if (phase !== 'pillars') return; // already resolved by the other pick
         applyPillar(chosen.def);
+        pillarsTaken.push(chosen.def);
+        wearBuild();
         fx.burst(chosen.x, chosen.y, 80, chosen.def.color, 46, 420);
         fx.ring(chosen.x, chosen.y, 260, chosen.def.color, 0.6);
         fx.ring(player.x, player.y, 70, chosen.def.color, 0.7, { from: 200 });
@@ -1376,7 +1463,14 @@ export function createDungeonScene(app: Application, stage: Stage, opts: Dungeon
         const decay = Math.exp(-FEEL.knockDecay * dt);
         e.kx *= decay;
         e.ky *= decay;
-        collide(e, e.radius, columns);
+        // Hit hard enough, it goes over the edge instead of stopping at it.
+        const flying = !e.isBoss && (e.brain.isCharging() || Math.hypot(e.kx, e.ky) > FEEL.pitFallSpeed);
+        if (flying && columns.some((c) => c.pit && Math.hypot(e.x - c.x, e.y - c.y) < c.radius)) {
+            floatingText(e.x, e.y, 'BYE!', 0xfbbf24);
+            killEnemy(e, true);
+            return;
+        }
+        collide(e, e.radius, flying ? columns.filter((c) => !c.pit) : columns);
     }
 
     /** Soft push-apart so a crowd surrounds you instead of stacking into one blob. */
@@ -1466,6 +1560,8 @@ export function createDungeonScene(app: Application, stage: Stage, opts: Dungeon
         });
     }
 
+    const overPit = (p: Vec) => columns.some((c) => c.pit && Math.hypot(p.x - c.x, p.y - c.y) < c.radius + FEEL.playerRadius);
+
     function stepPlayer(dt: number): boolean {
         const dir = input.moveDir(player, camera);
         const isMoving = dir.x !== 0 || dir.y !== 0;
@@ -1497,6 +1593,11 @@ export function createDungeonScene(app: Application, stage: Stage, opts: Dungeon
             player.vx = dash.x * FEEL.dash.speed;
             player.vy = dash.y * FEEL.dash.speed;
             fx.burst(player.x, player.y, 14, 0xe2e8f0, 2, 50);
+            // A dash that would end over a pit carries on to the far side.
+            if (dash.time <= 0 && overPit(player)) {
+                dash.time = 0.001;
+                dash.iframes = Math.max(dash.iframes, FEEL.dash.grace);
+            }
             if (dash.time <= 0) {
                 player.vx = dir.x * stats.moveSpeed;
                 player.vy = dir.y * stats.moveSpeed;
@@ -1508,7 +1609,7 @@ export function createDungeonScene(app: Application, stage: Stage, opts: Dungeon
         }
         player.x += player.vx * dt;
         player.y += player.vy * dt;
-        collide(player, FEEL.playerRadius, columns);
+        collide(player, FEEL.playerRadius, dash.time > 0 ? columns.filter((c) => !c.pit) : columns);
         playerVel.x = player.vx;
         playerVel.y = player.vy;
         if (isMoving && dash.time <= 0) player.facing = dir;
@@ -1606,16 +1707,18 @@ export function createDungeonScene(app: Application, stage: Stage, opts: Dungeon
     // ---------------------------------------------------------------- presentation
 
     function present(real: number, sim: number) {
+        if (opts.look() !== look.id) swapLook(opts.look());
         // Columns grow in at the start of a floor and sink on the way out.
         const target = phase === 'transition' ? 0 : 1;
         if (columnRise !== target) {
             columnRise = target > columnRise ? Math.min(1, columnRise + real * 2.4) : Math.max(0, columnRise - real * 2.4);
-            columnViews.forEach((v) => v.setRise(target === 1 ? easeOutBack(columnRise) : columnRise));
+            columnViews.forEach((v) => v?.setRise(target === 1 ? easeOutBack(columnRise) : columnRise));
         }
 
         // A column between you and the camera goes see-through instead of hiding you.
         const me = project(player.x, player.y);
         columnViews.forEach((v, i) => {
+            if (!v) return;
             const c = project(columns[i].x, columns[i].y);
             const hides = c.y > me.y && c.y - me.y < 135 && Math.abs(c.x - me.x) < columns[i].radius + 22;
             v.root.alpha += ((hides ? 0.35 : 1) - v.root.alpha) * Math.min(1, real * 12);
@@ -1638,6 +1741,27 @@ export function createDungeonScene(app: Application, stage: Stage, opts: Dungeon
         fx.update(phase === 'dead' ? real * 0.6 : real);
         // Lead the camera slightly into movement: you see more of where you're going.
         camera.update(player.x + player.vx * 0.12, player.y + player.vy * 0.12, real);
+
+        const glows: GlowPoint[] = [
+            ...projectiles.map((p) => ({ x: p.x, y: p.y, z: 34, color: ELEMENT_COLOR[p.element], radius: 210, power: 1.3 })),
+            ...bolts.map((b) => ({ x: b.x, y: b.y, z: 34, color: look.danger, radius: 190, power: 1.3 })),
+            ...lootOrbs.filter((o) => o.flight > 0).map((o) => ({ x: o.x, y: o.y, z: 45, color: o.color, radius: 190, power: 1.1 })),
+            ...pillarPicks.map((p) => ({ x: p.x, y: p.y, z: 90, color: p.def.color, radius: 420, power: 1.8 * Math.max(0, p.rise) })),
+        ];
+        const lean = Math.min(1, columnRise);
+        look.update({
+            dt: sim > 0 ? real : real * 0.15,
+            camera: camera.center(),
+            hero: { x: player.x, y: player.y, z: slamRaise > 0 ? (1 - slamRaise / FEEL.slam.raise) * 46 : 0, visible: hero.root.visible },
+            glows,
+            occluders: [
+                ...columns.flatMap((c, i) => (columnViews[i] ? [{ x: c.x, y: c.y, radius: c.radius, height: columnViews[i].height * lean }] : [])),
+                ...pillarPicks.map((p) => ({ x: p.x, y: p.y, radius: 34, height: 150 * Math.max(0, p.rise) })),
+                ...enemies.map((e) => ({ x: e.x, y: e.y, radius: e.radius * 0.8, height: e.radius * 2.1 })),
+            ],
+            pits: columns.filter((c) => c.pit),
+            pitOpen: lean,
+        });
     }
 
     const tick = (ticker: Ticker) => {

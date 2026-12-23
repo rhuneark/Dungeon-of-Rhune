@@ -8,6 +8,7 @@
  * pointer-events-auto.
  */
 import { useEffect } from 'react';
+import LookPicker from './LookPicker.tsx';
 import RunOverlay from './RunOverlay.tsx';
 import { store, useStore } from '../state/store.ts';
 import { getTier } from '../game/data/tiers.ts';
@@ -114,6 +115,7 @@ export default function Hud() {
                     )}
                 </div>
             </div>
+            <LookPicker />
             {location === 'dungeon' && run && <RunOverlay run={run} />}
             {paused && (
                 <div className="absolute inset-0 flex items-center justify-center bg-black/60">

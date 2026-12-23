@@ -49,15 +49,33 @@ Before your first deploy, replace `public/thumbnail.jpg` with real game art — 
 
 ## Rendering, and how to change the art
 
-There is no art yet, on purpose. The world is a greybox of lit prisms drawn in code.
+No image assets yet, on purpose. Everything is real 3D geometry built and lit in code, and three
+candidate art directions are playable side by side. Press **1 / 2 / 3** (or use the picker at
+bottom left) to switch at any time, including mid-fight:
+
+1. **Living Ink**: creatures are glowing brushstrokes; kills splash ink that stays on the floor.
+2. **Haunted Tabletop**: carved pieces hop and topple on a board lit by one candle.
+3. **Carved from Light**: near-black; the hero's light takes its color and pattern from the
+   equipped elements, Rhunes and the run's Pillars (`systems/essence.ts`).
+
+How it fits together:
 
 - The simulation runs on a flat ground plane; `src/game/view/iso.ts` is the only file that
-  knows the view is isometric. Its two constants set the camera angle.
-- Everything visible in the world comes through the `Look` interface in
-  `src/game/view/look.ts`. `blockoutLook.ts` is the current implementation. A new art
-  direction is a new `Look` file plus one changed line in `createLook()`; gameplay is untouched.
+  knows the view is isometric. Its two constants set the camera angle (`view/lit/shader.ts`
+  repeats them for the GPU).
+- Everything visible in the world comes through the `Look` interface in `src/game/view/look.ts`.
+  Looks hold no gameplay state, which is what makes live switching safe.
+- `view/lit/` implements all three: `litLook.ts` (what makes each style different), `shader.ts`
+  (lighting, shadows, pits, perspective), `world.ts` (uniforms, the floor's paint map),
+  `sculpts.ts` (models), `environments.ts` (walls, abyss, table), `builder.ts` (modeling kit).
+- Perspective only shifts things above or below the floor, so attack warnings on the ground
+  always match their hitboxes.
 - Hitstop, shake, sparks, telegraphs and damage numbers live in `view/fx.ts` and `camera.ts`
   and carry over to any look. Combat-feel numbers are the `FEEL` table in `dungeonScene.ts`.
+- On slow devices `pixiApp.ts` lowers render resolution automatically.
+
+Pits: dash across them, shoot over them, and knock enemies in (line the enemy up with the hole,
+slam, or bait a charge).
 
 ## Where Things Live
 
@@ -69,7 +87,7 @@ src/game/combat/enemyBrain.ts     // enemy behavior (approach, wind up, act, rec
 src/game/data/enemies.ts          // enemy + boss roster and their attack patterns
 src/game/data/                    // rarity, base types, affixes, tiers, rhunes, pillars, skills
 src/game/systems/                 // item rolling, stats, save, progression, crafting, quests
-src/game/view/                    // iso projection, Look interface, greybox look, effects
+src/game/view/                    // iso projection, Look interface, lit looks, effects
 src/game/camera.ts, input.ts      // follow camera + shake; movement + buffered actions
 src/game/dungeonController.ts     // scene events -> store + persistence
 src/ui/                           // React: HUD, run overlay, panels

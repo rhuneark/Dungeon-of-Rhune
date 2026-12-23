@@ -8,8 +8,18 @@
  * store every frame re-renders React every frame.
  */
 import { useSyncExternalStore } from 'react';
+import type { LookId } from '../game/view/look.ts';
 import type { AbilityState } from '../game/scenes/dungeonScene.ts';
 import { defaultSaveData, type ItemInstance, type RhuneInstance, type SaveData } from '../game/data/types.ts';
+
+const LOOK_KEY = 'rhune.look';
+function storedLook(): LookId {
+    try {
+        const id = localStorage.getItem(LOOK_KEY);
+        if (id === 'tabletop' || id === 'light') return id;
+    } catch { /* storage blocked: default look */ }
+    return 'ink';
+}
 
 export type Phase = 'loading' | 'menu' | 'playing';
 export type Location = 'hub' | 'dungeon';
@@ -55,6 +65,8 @@ export interface AppState {
     paused: boolean;
     /** Which sub-scene GameCanvas mounts while phase === 'playing' */
     location: Location;
+    /** Active art direction; scenes follow it live */
+    look: LookId;
     /** Which React overlay panel is open, if any */
     panel: PanelId;
     /** Which sub-tab the Inventory panel opens on — set this right before patching panel:'inventory' */
@@ -77,6 +89,7 @@ let state: AppState = {
     loadProgress: 0,
     paused: false,
     location: 'hub',
+    look: storedLook(),
     panel: null,
     invTab: 'bag',
     save: defaultSaveData(),
@@ -109,6 +122,12 @@ export const store = {
         for (const l of listeners) l();
     },
 };
+
+/** A display preference, so it lives in this browser rather than the save. */
+export function setLook(look: LookId): void {
+    store.patch({ look });
+    try { localStorage.setItem(LOOK_KEY, look); } catch { /* fine, just not remembered */ }
+}
 
 /**
  * React hook. IMPORTANT: the selector must return a primitive or a stable

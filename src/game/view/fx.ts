@@ -49,6 +49,8 @@ export interface Fx {
     number(x: number, y: number, text: string, color: number, scale?: number): void;
     telegraphCircle(x: number, y: number, radius: number): Telegraph;
     telegraphLine(x: number, y: number, angle: number, length: number, width: number): Telegraph;
+    /** Adopt another look's sparks and lettering; everything in flight carries on. */
+    setLook(look: Look): void;
     update(dt: number): void;
     destroy(): void;
 }
@@ -58,7 +60,11 @@ export interface Fx {
  * @param air container in projected space, above the actors
  */
 export function createFx(look: Look, ground: Container, air: Container): Fx {
-    const square = new GraphicsContext().rect(-0.5, -0.5, 1, 1).fill(0xffffff);
+    const sparkShapes = {
+        drop: new GraphicsContext().circle(0, 0, 0.55).fill(0xffffff),
+        shard: new GraphicsContext().poly([-0.9, 0, 0, -0.28, 0.9, 0, 0, 0.28]).fill(0xffffff),
+        chip: new GraphicsContext().rect(-0.5, -0.5, 1, 1).fill(0xffffff),
+    };
     const disc = new GraphicsContext().circle(0, 0, 100).fill(0xffffff);
     const hoop = new GraphicsContext().circle(0, 0, 100).stroke({ width: 7, color: 0xffffff });
     const bar = new GraphicsContext().rect(0, -0.5, 1, 1).fill(0xffffff);
@@ -75,7 +81,8 @@ export function createFx(look: Look, ground: Container, air: Container): Fx {
 
     function takeParticle(): Particle {
         if (particles.length < MAX_PARTICLES) {
-            const g = new Graphics(square);
+            const g = new Graphics(sparkShapes[look.sparks.shape]);
+            if (look.sparks.additive) g.blendMode = 'add';
             particleLayer.addChild(g);
             const p: Particle = { g, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, life: 0, max: 1, size: 1, live: false };
             particles.push(p);
@@ -135,13 +142,18 @@ export function createFx(look: Look, ground: Container, air: Container): Fx {
         },
         telegraphCircle(x, y, radius) {
             const root = new Container();
+            // Dark backing: a warning must read on any floor, including one painted red.
+            const shade = new Graphics(disc);
+            shade.tint = 0x000000;
+            shade.alpha = 0.5;
+            shade.scale.set(radius / 100);
             const edge = new Graphics(hoop);
             const fill = new Graphics(disc);
             edge.tint = fill.tint = look.danger;
             edge.scale.set(radius / 100);
-            fill.alpha = 0.3;
+            fill.alpha = 0.42;
             root.position.set(x, y);
-            root.addChild(fill, edge);
+            root.addChild(shade, fill, edge);
             ground.addChild(root);
             return {
                 set(p) {
@@ -154,15 +166,19 @@ export function createFx(look: Look, ground: Container, air: Container): Fx {
         },
         telegraphLine(x, y, angle, length, width) {
             const root = new Container();
+            const shade = new Graphics(bar);
+            shade.tint = 0x000000;
+            shade.alpha = 0.5;
+            shade.scale.set(length, width);
             const back = new Graphics(bar);
             const fill = new Graphics(bar);
             back.tint = fill.tint = look.danger;
             back.scale.set(length, width);
             back.alpha = 0.22;
-            fill.alpha = 0.45;
+            fill.alpha = 0.55;
             root.position.set(x, y);
             root.rotation = angle;
-            root.addChild(back, fill);
+            root.addChild(shade, back, fill);
             ground.addChild(root);
             return {
                 set: (p) => fill.scale.set(Math.max(0.01, length * p), width),
@@ -223,12 +239,22 @@ export function createFx(look: Look, ground: Container, air: Container): Fx {
                 n.t.alpha = Math.min(1, (n.life / n.max) * 2.2);
             }
         },
+        setLook(next) {
+            look = next;
+            for (const p of particles) {
+                p.g.context = sparkShapes[look.sparks.shape];
+                p.g.blendMode = look.sparks.additive ? 'add' : 'normal';
+            }
+            for (const n of numbers) n.t.destroy();
+            numbers.length = 0;
+            nextNumber = 0;
+        },
         destroy() {
             particleLayer.destroy({ children: true });
             numberLayer.destroy({ children: true });
             for (const r of rings) r.g.destroy();
             rings = [];
-            for (const c of [square, disc, hoop, bar]) c.destroy();
+            for (const c of [...Object.values(sparkShapes), disc, hoop, bar]) c.destroy();
         },
     };
 }

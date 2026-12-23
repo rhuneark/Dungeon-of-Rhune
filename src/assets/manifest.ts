@@ -28,7 +28,7 @@ export const MANIFEST: Manifest = {
         {
             name: 'critical',
             assets: [
-                // Empty on purpose: the current look (view/blockoutLook.ts) is
+                // Empty on purpose: the current looks (view/lit) are
                 // drawn entirely in code. When an art direction lands, its
                 // textures go here and its Look reads them by alias.
             ],

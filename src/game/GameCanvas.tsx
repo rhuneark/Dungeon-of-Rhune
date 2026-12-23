@@ -18,6 +18,7 @@ import { createHubScene } from './scenes/hubScene.ts';
 import { createDungeonScene } from './scenes/dungeonScene.ts';
 import type { Scene } from './stage.ts';
 import { store, useStore, type AppState } from '../state/store.ts';
+import { buildEssence } from './systems/essence.ts';
 import { aggregateStats } from './systems/inventory.ts';
 import {
     dungeonSceneRef,
@@ -33,9 +34,16 @@ import {
     onRunKillsChange,
 } from './dungeonController.ts';
 
+/** Changing look rebuilds the hub, but a live run restyles itself in place. */
+const lookKey = (s: AppState) => (s.location === 'hub' ? s.look : null);
+
 function mountSceneFor(location: 'hub' | 'dungeon', app: Application, stage: Stage): Scene {
     if (location === 'hub') {
+        const { save, look } = store.get();
+        const { weapons, rhunes } = aggregateStats(save);
         return createHubScene(app, stage, {
+            look,
+            essence: buildEssence(weapons, rhunes),
             onOpenChest: () => store.patch({ invTab: 'chest', panel: 'inventory' }),
             onOpenPillars: () => store.patch({ panel: 'build' }),
             onOpenPortal: () => store.patch({ panel: 'portal' }),
@@ -49,6 +57,7 @@ function mountSceneFor(location: 'hub' | 'dungeon', app: Application, stage: Sta
     const { save } = store.get();
     const { stats, weapons, rhunes, procAffixes, skillTree } = aggregateStats(save);
     const dungeon = createDungeonScene(app, stage, {
+        look: () => store.get().look,
         tier: save.selectedTier,
         stats,
         weapons,
@@ -80,6 +89,7 @@ export default function GameCanvas() {
     // Host pause, or a panel opened mid-run (checking your bag shouldn't get you killed).
     const paused = useStore(isFrozen);
     const location = useStore((s) => s.location);
+    const hubLook = useStore(lookKey);
 
     useEffect(() => {
         let disposed = false;
@@ -106,7 +116,7 @@ export default function GameCanvas() {
                 appRef.current = null;
             }
         };
-    }, [location]);
+    }, [location, hubLook]);
 
     // Pause/resume → freeze/unfreeze the whole ticker.
     useEffect(() => {
@@ -114,7 +124,7 @@ export default function GameCanvas() {
         if (!app) return;
         if (paused) app.ticker.stop();
         else app.ticker.start();
-    }, [paused, location]);
+    }, [paused, location, hubLook]);
 
     return <div ref={hostRef} className="absolute inset-0" />;
 }

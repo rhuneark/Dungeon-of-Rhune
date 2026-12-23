@@ -12,9 +12,12 @@ import type { Stage, Scene } from '../stage.ts';
 import { createCamera } from '../camera.ts';
 import { consumeAction, createInputTracker } from '../input.ts';
 import { depthOf, project, unproject, type Vec } from '../view/iso.ts';
-import { createLook, type PropView, type StationKind } from '../view/look.ts';
+import { WORLD_LABEL } from '../view/lit/world.ts';
+import { createLook, type Essence, type LookId, type PropView, type StationKind } from '../view/look.ts';
 
 export interface HubSceneOptions {
+    look: LookId;
+    essence: Essence;
     onOpenChest(): void;
     onOpenPillars(): void;
     onOpenPortal(): void;
@@ -41,8 +44,10 @@ const STATION_RADIUS = 62;
 const REACH = 165;
 
 export function createHubScene(app: Application, stage: Stage, opts: HubSceneOptions): Scene {
-    const look = createLook();
+    const look = createLook(opts.look, app.renderer);
+    look.setEssence(opts.essence);
     const world = new Container();
+    world.label = WORLD_LABEL;
     const actors = new Container();
     actors.sortableChildren = true;
     const labels = new Container();
@@ -136,6 +141,15 @@ export function createHubScene(app: Application, stage: Stage, opts: HubSceneOpt
         hero.root.zIndex = depthOf(player.x, player.y);
         hero.update({ facing: player.facing, moving: Math.min(1, Math.hypot(player.vx, player.vy) / MOVE_SPEED), windup: 0, hp: 1, tint: 0xffffff, z: 0 }, dt);
         camera.update(player.x, player.y, dt);
+        look.update({
+            dt,
+            camera: camera.center(),
+            hero: { ...player, z: 0, visible: true },
+            glows: nodes.map((n) => ({ x: n.x + 30, y: n.y + 30, z: 70, color: n.station.color, radius: 260, power: n === near ? 1.6 : 0.9 })),
+            occluders: nodes.map((n) => ({ x: n.x, y: n.y, radius: 34, height: n.view.height })),
+            pits: [],
+            pitOpen: 0,
+        });
     };
     app.ticker.add(tick);
 

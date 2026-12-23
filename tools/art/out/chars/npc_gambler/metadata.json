@@ -1,0 +1,45 @@
+{
+  "group_id": "a406358f-1600-4e37-8f28-5ae61d15c0ab",
+  "states": [
+    {
+      "character": {
+        "id": "7d23fcb1-7ee8-46b7-9b84-dde61109e64a",
+        "name": "Idle",
+        "prompt": "small full body character sprite of a sly gambler standing, whole figure visible from hood to boots, long dark burgundy hooded cloak, shadowed grinning face, flipping a gold coin, facing the viewer, grim medieval dark fantasy townsfolk, pixel art",
+        "size": {
+          "width": 64,
+          "height": 64
+        },
+        "template_id": "mannequin",
+        "directions": 8,
+        "view": "low top-down",
+        "created_at": "2026-11-22T20:16:39.435546+00:00"
+      },
+      "folder": "Idle",
+      "frames": {
+        "rotations": {
+          "south": "Idle/rotations/south.png",
+          "south-east": "Idle/rotations/south-east.png",
+          "east": "Idle/rotations/east.png",
+          "north-east": "Idle/rotations/north-east.png",
+          "north": "Idle/rotations/north.png",
+          "north-west": "Idle/rotations/north-west.png",
+          "west": "Idle/rotations/west.png",
+          "south-west": "Idle/rotations/south-west.png"
+        },
+        "animations": {
+          "breathing_idle": {
+            "south": [
+              "Idle/animations/breathing_idle/south/frame_000.png",
+              "Idle/animations/breathing_idle/south/frame_001.png",
+              "Idle/animations/breathing_idle/south/frame_002.png",
+              "Idle/animations/breathing_idle/south/frame_003.png"
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "export_version": "3.1",
+  "export_date": "2026-11-22T20:18:25.685522"
+}

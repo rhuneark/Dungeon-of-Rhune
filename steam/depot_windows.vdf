@@ -1,0 +1,13 @@
+"DepotBuild"
+{
+	"DepotID" "1000001"
+	// Godot export preset "Windows Desktop".
+	"ContentRoot" "../builds/windows/"
+	"FileMapping"
+	{
+		"LocalPath" "*"
+		"DepotPath" "."
+		"Recursive" "1"
+	}
+	"FileExclusion" "steam_appid.txt"
+}

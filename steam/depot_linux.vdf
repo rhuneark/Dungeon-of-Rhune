@@ -1,0 +1,13 @@
+"DepotBuild"
+{
+	"DepotID" "1000002"
+	// Godot export preset "Linux" — also what the Steam Deck runs.
+	"ContentRoot" "../builds/linux/"
+	"FileMapping"
+	{
+		"LocalPath" "*"
+		"DepotPath" "."
+		"Recursive" "1"
+	}
+	"FileExclusion" "steam_appid.txt"
+}

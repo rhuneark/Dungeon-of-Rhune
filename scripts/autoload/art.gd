@@ -138,7 +138,7 @@ func prop_meta(name: String) -> Dictionary:
 	return meta.props.get(name, {})
 
 
-## The light-emitting pixels of a prop (null if it has none), see atmosphere.gd.
+## The light-emitting pixels of a prop (null if it has none).
 func glow_texture(name: String) -> Texture2D:
 	if not prop_meta(name).has("glow"):
 		return null

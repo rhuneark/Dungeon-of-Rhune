@@ -55,6 +55,11 @@ func walkable(p: Vector2, r := 7.0) -> bool:
 
 ## Can a body of half-width r travel straight from a to b? (Shots use a thin r.)
 func line_of_sight(a: Vector2, b: Vector2, r := 7.0) -> bool:
+	# Inside one open cell nothing is in the way, even hugging its wall. (Without
+	# this, a monster pushed onto a wall line and the hero beside it could never
+	# hit each other, and the room never ended.)
+	if cell_of(a) == cell_of(b) and not is_blocked(cell_of(a)):
+		return true
 	var steps := ceili(a.distance_to(b) / 6.0)
 	for i in range(1, steps + 1):
 		if not walkable(a.lerp(b, float(i) / steps), r):

@@ -4,7 +4,7 @@ extends Node
 ## back, then the expedition map. Handy after a wall/tile/prop/theme pass.
 ## Run via run.gd:
 ##   xvfb-run -a -s "-screen 0 1600x900x24" godot --path . --audio-driver Dummy --resolution 1600x900 \
-##     -s tools/godot/run.gd -- res://tools/godot/room_shots.gd <out_dir> [type,type...]
+##     -s tools/godot/run.gd -- res://tools/godot/room_shots.gd <out_dir> [type,type...] [look: 0 ink, 1 tabletop]
 
 var frame := 0
 var out := "/tmp"
@@ -15,7 +15,10 @@ func _ready() -> void:
 	var args: Array = get_meta("args", [])
 	if args.size() > 0:
 		out = args[0]
-	var only: Array = String(args[1]).split(",") if args.size() > 1 else []
+	var only: Array = String(args[1]).split(",") if args.size() > 1 and String(args[1]) != "" else []
+	if args.size() > 2:
+		View.look = int(args[2])
+	View.pref_quality = 2
 	SaveIO.dir = "user://room_shot_saves"
 	steps = [[60, func(): SaveIO.wipe_save(); _menu()._name = "Tester"; _menu()._start()]]
 	var f := 110
@@ -77,9 +80,8 @@ func _view(overview: float, at: String) -> void:
 		p = z.get_meta("door").position + Vector2(0, 150)
 	rt.player.pos = p
 	rt.player.path = []
-	rt.camera.position = p
-	rt.camera.zoom = Vector2(View.world_zoom, View.world_zoom) * (0.5 if overview > 0 else 1.0)
-	rt.camera.reset_smoothing()
+	rt.stage.pull = 2.3 if overview > 0 else 1.0
+	rt.stage.look_at_floor(p, 0.0, true)
 
 
 func _menu() -> Node:

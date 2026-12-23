@@ -1,15 +1,14 @@
 ; Dungeon of Rhune — Godot 4 project.
-; Pixel-perfect settings: nearest filtering and 2D pixel snapping. The game
-; renders at native resolution; View (scripts/autoload/view.gd) zooms the world
-; camera by an integer and scales the UI CanvasLayer (integer, or 1.5x on
-; mid-size windows), so art pixels always cover whole device pixels.
+; The world is a 3D stage (scripts/stage/); the UI over it is pixel art: nearest
+; filtering, 2D pixel snapping, and View (scripts/autoload/view.gd) scales the UI
+; CanvasLayer (integer, or 1.5x on mid-size windows).
 
 config_version=5
 
 [application]
 
 config/name="Dungeon of Rhune"
-config/description="A pixel-art ARPG: a town stuck in time, a stair a hundred floors deep, and loot."
+config/description="An all-dungeon ARPG: a town that sank, expeditions into the Deep, and loot."
 config/version="0.1.0"
 run/main_scene="res://scenes/main.tscn"
 config/use_custom_user_dir=true
@@ -86,6 +85,14 @@ town_portal={
 toggle_map={
 "deadzone": 0.3,
 "events": [Object(InputEventKey,"resource_local_to_scene":false,"resource_name":"","device":-1,"window_id":0,"alt_pressed":false,"shift_pressed":false,"ctrl_pressed":false,"meta_pressed":false,"pressed":false,"keycode":0,"physical_keycode":77,"key_label":0,"unicode":0,"location":0,"echo":false,"script":null)]
+}
+look_ink={
+"deadzone": 0.3,
+"events": [Object(InputEventKey,"resource_local_to_scene":false,"resource_name":"","device":-1,"window_id":0,"alt_pressed":false,"shift_pressed":false,"ctrl_pressed":false,"meta_pressed":false,"pressed":false,"keycode":0,"physical_keycode":4194332,"key_label":0,"unicode":0,"location":0,"echo":false,"script":null)]
+}
+look_tabletop={
+"deadzone": 0.3,
+"events": [Object(InputEventKey,"resource_local_to_scene":false,"resource_name":"","device":-1,"window_id":0,"alt_pressed":false,"shift_pressed":false,"ctrl_pressed":false,"meta_pressed":false,"pressed":false,"keycode":0,"physical_keycode":4194333,"key_label":0,"unicode":0,"location":0,"echo":false,"script":null)]
 }
 toggle_codex={
 "deadzone": 0.3,

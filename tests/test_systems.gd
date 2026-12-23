@@ -642,6 +642,11 @@ func test_save() -> void:
 
 
 func test_loot() -> void:
+	# Wedged against a wall line, the two still see each other (a real soft lock).
+	var nav := ZoneNav.new(Vector2i(20, 24))
+	nav.block(Rect2i(0, 0, 14, 24))
+	check("nav: same cell always sees", nav.line_of_sight(Vector2(456, 681), Vector2(448, 681), 2.0))
+	check("nav: walls still block sight", not nav.line_of_sight(Vector2(456, 681), Vector2(380, 681), 2.0))
 	var cases := {
 		"mob10": ["mob", 10, {"rarity": 0, "quantity": 0, "gold": 0, "seek": {}}, 20000],
 		"mob10rf300": ["mob", 10, {"rarity": 300, "quantity": 0, "gold": 0, "seek": {}}, 20000],

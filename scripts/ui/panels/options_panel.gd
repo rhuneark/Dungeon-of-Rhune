@@ -1,5 +1,5 @@
 extends UiPanel
-## Display options: fullscreen, UI scale, world zoom. Auto picks crisp
+## Display options: fullscreen, the look, 3D quality, UI scale, world zoom. Auto picks crisp
 ## integer scales (1.5x for mid-size windows); players can override.
 
 ## Set by the main menu, which shows Options outside the playing UI.
@@ -39,6 +39,22 @@ func build(body: VBoxContainer) -> void:
 		body.add_child(row)
 		body.add_child(UiKit.gap(4))
 
+	body.add_child(UiKit.label("LOOK (F1 / F2 WHILE PLAYING)", "label", UiKit.DIM))
+	var look_row := UiKit.hbox(3)
+	for i in StageLook.NAMES.size():
+		var l: int = i
+		look_row.add_child(UiKit.button(StageLook.NAMES[i], func(): View.set_look(l), 6, View.look == i))
+	body.add_child(look_row)
+	body.add_child(UiKit.gap(4))
+
+	body.add_child(UiKit.label("3D QUALITY", "label", UiKit.DIM))
+	var q_row := UiKit.hbox(3)
+	for q in [[-1, "Auto"], [0, "Low"], [1, "Medium"], [2, "High"]]:
+		var v: int = q[0]
+		q_row.add_child(UiKit.button(q[1], func(): View.set_quality(v), 6, View.pref_quality == v))
+	body.add_child(q_row)
+	body.add_child(UiKit.gap(4))
+
 	body.add_child(UiKit.label("UI SCALE", "label", UiKit.DIM))
 	var ui_row := HFlowContainer.new()
 	ui_row.add_theme_constant_override("h_separation", 3)
@@ -62,7 +78,7 @@ func build(body: VBoxContainer) -> void:
 			var zv: int = z
 			z_row.add_child(UiKit.button(_fmt(z), func(): View.set_prefs(View.pref_ui, zv), 6, View.pref_zoom == z))
 	body.add_child(z_row)
-	body.add_child(UiKit.para("Higher zoom = bigger sprites, less of the world on screen.", "t10", UiKit.DIM))
+	body.add_child(UiKit.para("Higher zoom = bigger figures, less of the world on screen.", "t10", UiKit.DIM))
 	body.add_child(UiKit.gap(4))
 
 	var info := UiKit.vbox(0)

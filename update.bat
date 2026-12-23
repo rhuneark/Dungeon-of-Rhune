@@ -11,7 +11,7 @@ if /i not "%~1"=="--run" (
 )
 
 setlocal EnableDelayedExpansion
-set "BRANCH=claude/trusting-cray-6gvlg9"
+set "BRANCH=claude/nifty-fermi-0pgxfw"
 set "REPO=https://github.com/rhuneark/Dungeon-of-Rhune.git"
 cd /d "%~2"
 

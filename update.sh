@@ -6,7 +6,7 @@ set -euo pipefail
 
 main() {
 
-	BRANCH="claude/trusting-cray-6gvlg9"
+	BRANCH="claude/nifty-fermi-0pgxfw"
 	REPO="https://github.com/rhuneark/Dungeon-of-Rhune.git"
 	cd "$(dirname "$0")"
 

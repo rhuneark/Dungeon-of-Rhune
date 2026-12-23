@@ -1,6 +1,6 @@
 # Dungeon of Rhune
 
-A pixel-art ARPG you can pick up for half an hour and come back to every day. **All dungeon.**
+An ARPG you can pick up for half an hour and come back to every day. **All dungeon.**
 Thornwick sank into the Deep; its last people hold out in the Refuge, a plain undercroft hall,
 and help however they can. From Maren's map table you chart **expeditions**: a branching map of
 rooms, each sealed until its horde is dead, each granting something for the rest of the
@@ -8,8 +8,8 @@ expedition, ending at a Warden's vault. You design your own path of resistance a
 D2-style loot is the heart of it, and **your gear is your build**: no classes, no skill trees.
 
 **Engine:** Godot 4.7 (GDScript, Compatibility renderer). **Platforms:** Steam (Windows,
-Linux/Steam Deck; macOS optional) and the web, all from Godot export presets. All art is
-generated with PixelLab (see `tools/art/`).
+Linux/Steam Deck; macOS optional) and the web, all from Godot export presets. The world is 3D,
+sculpted and lit in code with no image files; item icons and UI art are pixel art (`tools/art/`).
 
 ## Run it
 
@@ -21,21 +21,21 @@ To change rooms or the Refuge, see *Editing rooms and the Refuge* below.
 
 ### Keeping your PC copy up to date
 
-New work is pushed to the `claude/trusting-cray-6gvlg9` branch on GitHub. **Double-click
+New work is pushed to the `claude/nifty-fermi-0pgxfw` branch on GitHub. **Double-click
 `update.bat`** (Windows; `./update.sh` on macOS/Linux) to pull the latest into your folder, then
 switch back to Godot, which reloads changed files. Local edits are kept: they're stashed for the update and re-applied. To send your own edits back,
 commit and push them to the same branch (GitHub Desktop: *Commit* then *Push origin*).
 
-First time only (your folder is still on the old web version, which has no `update.bat`), in a
-terminal opened in the folder:
+First time only (your folder is on another branch, such as the pixel-art version on
+`claude/trusting-cray-6gvlg9`), in a terminal opened in the folder:
 
 ```bash
-git fetch origin claude/trusting-cray-6gvlg9
-git checkout claude/trusting-cray-6gvlg9
+git fetch origin claude/nifty-fermi-0pgxfw
+git checkout claude/nifty-fermi-0pgxfw
 ```
 
 If `checkout` complains about local changes, run `git stash` first. No Git clone yet?
-`git clone -b claude/trusting-cray-6gvlg9 https://github.com/rhuneark/Dungeon-of-Rhune.git`
+`git clone -b claude/nifty-fermi-0pgxfw https://github.com/rhuneark/Dungeon-of-Rhune.git`
 Shipping on Steam (App ID, GodotSteam, exports, SteamPipe, Cloud, achievements, Deck) is in
 [STEAM.md](STEAM.md).
 
@@ -54,6 +54,7 @@ Shipping on Steam (App ID, GodotSteam, exports, SteamPipe, Cloud, achievements, 
 | Right-click item | equip (rings fill all four fingers); slot a charm into your belt; sell when a shop is open; move to/from stash or crucible |
 | Esc / Space | close panels (Esc with nothing open → menu) |
 | `` ` `` (backtick) | **Loot Lab** dev tool: roll any treasure class, simulate 5,000 drops, cheats (debug builds, `--dev-tools`, `RHUNE_DEVTOOLS=1`, `?dev` on the web) |
+| F1 / F2 | look: Living Ink / Haunted Tabletop (also in Options) |
 | F11 / Alt+Enter | fullscreen |
 
 All keys are input actions (Project Settings → Input Map), so rebinding is a settings change.
@@ -149,37 +150,37 @@ Brannoc (crucible, sockets), Pell (trade), "Lucky" Odo (sealed goods = gambling)
 
 **The Codex**: Holy Grail tracking for every unique (with best roll %), rhune and rhuneword.
 
-**Crisp pixels.** No window stretching: the world camera zooms by a whole number (~480 world px
-visible vertically) and the UI layer scales by a whole number (UI canvas ≥ 690×430), so every
-art pixel is a block of device pixels. Exception: 645–860 px tall windows (e.g. a 1366×768
-laptop) get a 1.5× UI so text stays readable. Text is rasterized at device resolution, and the
-pixel fonts are re-gridded so their pixels land on whole device pixels (`assets/fonts/README.md`).
-Options (O) lets players pick UI scale and world zoom. World: 32px tiles, 64px characters; UI:
-32px per inventory cell. Text uses one plain pixel face (Jersey 10) in bright colours; the gothic
-face is only the logo.
+**Look.** The world is a real 3D stage seen from an isometric corner: walls stand tall behind the
+fight and break off low in front of it, everything casts shadows, and anything between you and
+the camera dissolves. There are two looks, switchable at any time, even mid-fight:
 
-**Look.** Top-down oblique, like Chronicon or a 2D Diablo: floors seen from straight above,
-everything standing (walls, buildings, chests, pillars, people) seen from the front with a sliver
-of its top, never at an isometric corner angle. Rooms are axis-aligned halls whose north walls
-show a brick face, near-black stone lit by wall torches, braziers, summoning circles and each
-room type's own colour (Diablo II-dark). All world art shares one 47-colour palette (`PALETTE` in `tools/art/spec.py`).
-`scripts/world/atmosphere.gd` tints each zone and lights it: torches, braziers and runes get
-real flickering lights, found automatically from their colours. The UI and loot labels are never tinted.
+- **Living Ink** (F1): moonlit stone over a drowned abyss. Creatures are dark cores wrapped in
+  flowing brushstrokes that collapse into puddles; dormant script on the floor wakes near you.
+- **Haunted Tabletop** (F2): the room is a board on a candlelit table. Carved pieces hop on round
+  bases, are set down by an invisible hand, and topple when they die.
+
+In both, the floor remembers: every hit and kill stains it for the rest of the fight. Your build
+shows: the weapon you equip is in your hands, the element your gear deals most colours the light
+you carry, and each expedition boon is a mote circling you.
+
+**UI.** The UI layer scales by a whole number (UI canvas ≥ 690×430; 1.5× on 645–860 px tall
+windows) and text is the plain Jersey 10 pixel face; the gothic face is only the logo. Options (O)
+has the look, 3D quality (Auto steps down if the frame rate drops), UI scale and world zoom.
 
 ## Editing rooms and the Refuge
 
 Nothing is a hand-made scene any more: `scripts/world/arena_builder.gd` builds the Refuge and
-every expedition room at runtime (an axis-aligned shape, oblique walls from
-`assets/art/tiles/dungeon_walls.png` drawn by `tools/art/dungeon_walls.py`, then the dressing:
+every expedition room's plan at runtime (an axis-aligned shape on a tile grid, then the dressing:
 torches and the room type's wall art, its props, a floor sigil in its colour, spawn circles, the
 door). A room type is data in `scripts/content/expeditions.gd` (`ROOMS`: boon, wall art, props,
 colour, chest lean); boons, afflictions, synergies and dreads live there too, and
 `scripts/systems/expedition.gd` has the rules (map generation, stacking, Threat).
 `scripts/world/arena.gd` runs a room (waves, monsters, hits, the chest). Monster stats and level
-scaling are data in `scripts/content/monsters.gd`. Lights come from the art itself: a prop whose
-art has lamplight, fire or rune colours glows on its own (tune per art in `LIGHT_TUNING`,
-`scripts/world/atmosphere.gd`). `tools/godot/room_shots.gd <out_dir>` photographs the Refuge,
-every room type and the map.
+scaling are data in `scripts/content/monsters.gd`. What it all looks like is in `scripts/stage/`: figures
+in `figures.gd`, furniture and its lights in `stage_props.gd`, walls and surroundings in
+`stage_env.gd`, the numbers for both looks in `stage_look.gd`, surfaces in
+`assets/shaders/lit.gdshader`. `tools/godot/room_shots.gd <out_dir>` photographs the Refuge, every
+room type and the map; `stage_shots.gd <out_dir> [0|1]` poses a fight with every monster.
 
 ## Where things live
 
@@ -187,7 +188,7 @@ every room type and the map.
 project.godot           settings, autoloads, input map, [rhune] Steam settings
 scenes/main.tscn        entry scene → scripts/main.gd (boot, loading screen, phase router,
                         the Refuge or an expedition room, lifecycle)
-scripts/autoload/       View (pixel-perfect scaling) · Platform (Steam, fullscreen, quit, dev tools)
+scripts/autoload/       View (scaling, look, 3D quality) · Platform (Steam, fullscreen, quit, dev tools)
                         Art (sprite sheets/atlases) · Game (save session, UI state, the flask,
                         expeditions and travel, roster, per-mode stash, world bridge)
 scripts/content/        pure data, where the design lives
@@ -205,8 +206,10 @@ scripts/systems/        rules over the data (no rendering)
 scripts/world/          zone.gd + editor node types (prop, npc_spot, blocker),
                         zone_runtime.gd (player, NPCs, input, camera, the hero's attacks),
                         arena.gd + arena_builder.gd (rooms + the Refuge), zone_nav.gd (A*, flow field),
-                        ground_items.gd (loot labels/beams), fx.gd, interact.gd (what clicking does),
-                        atmosphere.gd (tint, prop lights, mist, embers, vignette)
+                        ground_items.gd (loot labels/beams), fx.gd (floating text), interact.gd (what clicking does)
+scripts/stage/          the 3D picture: stage.gd (camera, lights, picking, projectiles, sparks),
+                        stage_env.gd, stage_props.gd, figures.gd + actor_view.gd, sculpt.gd (mesh
+                        kit), paint_map.gd (floor stains), stage_look.gd (the two looks)
 scripts/ui/             UI built in code: ui_kit.gd (palette, fonts, frames), ui_panel.gd (base
                         window), hud.gd (life, flask, boss bar), playing_ui.gd (panel slots +
                         hotkeys), main_menu.gd, grid_view.gd, item_icon.gd, ui_tip.gd +
@@ -216,7 +219,7 @@ assets/                 art (packed sprites + glow masks + art_meta.json), fonts
 tests/test_systems.tscn rules tests (items, loot, rings, charms, flask, tiers, rooms, expeditions,
                         modes, saves)
 tools/art/              PixelLab pipeline (spec, gen, pack), dungeon_walls.py, guides.py
-tools/godot/            test drivers (play_test, dungeon_test, campaign_test, shots, room_shots)
+tools/godot/            test drivers (play_test, dungeon_test, campaign_test, shots, room_shots, stage_shots)
 ```
 
 ## Tests

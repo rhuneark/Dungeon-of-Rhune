@@ -13,7 +13,7 @@ extends Node2D
 
 @export var zone_name := "Zone"
 @export var level := 1
-## Mood (scripts/world/atmosphere.gd): the tint over everything unlit, the mist,
+## Mood from the pixel-art look: the tint over everything unlit, the mist,
 ## and the radius of the soft light that follows the hero.
 @export var ambient := Color(0.66, 0.68, 0.80)
 @export var fog_density := 0.26

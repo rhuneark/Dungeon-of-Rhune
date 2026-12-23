@@ -43,7 +43,7 @@ var chest: Prop
 var portal: Prop
 var boss: Mob
 var rng := RandomNumberGenerator.new()
-var _shots_layer: Shots
+var _bars: Bars
 var _dirty_t := 0.0
 var _dirty := false
 
@@ -66,10 +66,10 @@ func setup(z: Zone, runtime: ZoneRuntime, e: Dictionary, n: Dictionary) -> void:
 		spawns = [z.get_meta("center", Vector2(600, 400))]
 	door = z.get_meta("door", null)
 	waves = _waves()
-	_shots_layer = Shots.new()
-	_shots_layer.arena = self
-	_shots_layer.z_index = 3
-	z.add_child(_shots_layer)
+	_bars = Bars.new()
+	_bars.arena = self
+	rt.overlay.add_child(_bars)
+	rt.overlay.move_child(_bars, 0)
 	_title()
 	Game.toast("%s%s" % [room.name, " — something waits here" if is_boss else ""], "#d9b26a")
 	if calm:
@@ -105,6 +105,14 @@ func _title() -> void:
 	else:
 		sub += " · Cleared"
 	Game.set_ui({"zone_title": String(room.get("name", "The Deep")), "zone_sub": sub})
+
+
+## The look changed: give every monster its new body.
+func relook() -> void:
+	for m in mobs:
+		if is_instance_valid(m):
+			m.dress()
+			m.view.dead_t = m.st if m.dead else -1.0
 
 
 func alive() -> int:
@@ -217,7 +225,7 @@ func _spawn(kind: String, at: Vector2, champion: bool) -> void:
 	m.setup(def, level, champion, mods)
 	m.position = at.round()
 	rt.things.add_child(m)
-	m.shadow = rt._shadow(m.position, m.radius() + 1.0)
+	m.dress()
 	mobs.append(m)
 	if m.boss:
 		boss = m
@@ -247,20 +255,17 @@ func _separate() -> void:
 
 
 # --------------------------------------------------------------- picking
+## The monster under a screen point.
 func monster_at(p: Vector2) -> Mob:
 	var best: Mob = null
-	var best_d := 1e9
+	var best_d := 1.0
 	for m in mobs:
 		if m.dead or m.state == "spawn":
 			continue
-		var r: float = m.radius() + 8.0
-		# The body stands above the feet: test a box from the feet up.
-		var box := Rect2(m.position + Vector2(-r, -m.height()), Vector2(r * 2, m.height() + 6))
-		if box.has_point(p):
-			var d := p.distance_to(m.position + Vector2(0, -m.height() / 2.0))
-			if d < best_d:
-				best_d = d
-				best = m
+		var d := rt.stage.body_hit(p, m.position, (m.radius() + 6.0) / 32.0, m.height() / 32.0)
+		if d < best_d:
+			best_d = d
+			best = m
 	return best
 
 
@@ -282,13 +287,13 @@ func player_attack(from: Vector2, aim: Vector2, target: Mob) -> void:
 			# +12px: a target that steps back mid-swing is still hit (monsters get the same).
 			if d <= reach + m.radius() + 12.0 and (d < 10.0 or absf(dirv.angle_to(to)) <= deg_to_rad(65)):
 				_hit_mob(m, sh)
-		rt.fx.slash(from + Vector2(0, -16) + dirv * 16.0, dirv)
+		rt.stage.slash(from, dirv)
 		return
 	var n := 1 + int(sh.raw.get("projectiles", 0))
 	for i in n:
 		var a := (i - (n - 1) / 2.0) * 0.14
 		shots.append({
-			"pos": from + Vector2(0, -20), "vel": dirv.rotated(a) * (430.0 if atk.kind == "ranged" else 330.0),
+			"pos": from, "vel": dirv.rotated(a) * (430.0 if atk.kind == "ranged" else 330.0),
 			"kind": "arrow" if atk.kind == "ranged" else "bolt", "owner": "player", "life": 1.1, "splash": 0.0 if atk.kind == "ranged" else 22.0,
 		})
 
@@ -308,8 +313,13 @@ func _roll_player_damage(sh: Dictionary) -> Array:
 func _hit_mob(m: Mob, sh: Dictionary) -> void:
 	var r := _roll_player_damage(sh)
 	var dmg: float = r[0]
+	var away: Vector2 = (m.position - rt.player.pos).normalized()
 	m.take(dmg)
-	rt.fx.number(m.position + Vector2(0, -m.height() - 4), dmg, r[1])
+	rt.fx.number(m.position, m.height() / 32.0, dmg, r[1])
+	rt.stage.burst(m.position, m.height() / 64.0, m.view.bleed, 9 if r[1] else 5, away, 3.6)
+	rt.stage.splat(m.position + away * 14.0, 0.32 if not r[1] else 0.5, m.view.bleed, away)
+	if r[1]:
+		rt.stage.shake(0.35)
 	var hero := Game.hero()
 	var leech := float(sh.raw.get("lifeLeech", 0))
 	if leech > 0:
@@ -320,6 +330,13 @@ func _hit_mob(m: Mob, sh: Dictionary) -> void:
 
 func _kill(m: Mob, sh: Dictionary) -> void:
 	m.die()
+	var away: Vector2 = (m.position - rt.player.pos).normalized()
+	var big := m.radius() / 10.0
+	rt.stage.splat(m.position + away * 10.0, 0.85 * big, m.view.bleed, away)
+	rt.stage.burst(m.position, 0.6, m.view.bleed, 16, away, 5.0)
+	rt.stage.flash(m.position, m.view.bleed, 3.0 * big)
+	rt.stage.shake(0.3 * big)
+	m.view.die(away)
 	var hero := Game.hero()
 	var xp := float(m.def.xp) * Monsters.xp_mult(level) * (3.0 if m.champion else 1.0)
 	Progression.gain_xp(hero, xp, float(sh.xpGain))
@@ -347,7 +364,7 @@ func hit_player(raw: float, type: String, attacker: Mob) -> void:
 	var dmg := raw
 	if type == "phys":
 		if float(sh.block) > 0 and rng.randf() * 100.0 < float(sh.block):
-			rt.fx.float_text("Block", Color("#c9c9c9"), rt.player.pos + Vector2(0, -50))
+			rt.fx.float_text("Block", Color("#c9c9c9"), rt.player.pos, 1.6)
 			return
 		var armor := float(sh.armor)
 		var dr := armor / (armor + 30.0 + 12.0 * level)
@@ -364,7 +381,8 @@ func hit_player(raw: float, type: String, attacker: Mob) -> void:
 	dmg = maxf(1.0, dmg - float(sh.raw.get("dmgReduce", 0)))
 	hero.life = float(hero.life) - dmg
 	rt.flash_hurt()
-	rt.fx.number(rt.player.pos + Vector2(0, -54), dmg, false, Color("#ff6a5a"))
+	rt.fx.number(rt.player.pos, 1.7, dmg, false, Color("#ff6a5a"))
+	rt.stage.splat(rt.player.pos, 0.22, Color("#c21c2c"))
 	var thorns := float(sh.raw.get("thorns", 0))
 	if thorns > 0 and attacker != null and is_instance_valid(attacker) and not attacker.dead and attacker.def.kind == "melee":
 		attacker.take(thorns)
@@ -414,14 +432,14 @@ func _cleared() -> void:
 		chest.position = (center + Vector2(0, 48 if is_boss else 0)).round()
 		rt.things.add_child(chest)
 		rt.add_prop(chest)
-		rt.fx.sparkle(chest.position + Vector2(0, -12), Color("#d9b26a"))
+		rt.stage.burst(chest.position, 0.4, Color("#ffd98a"), 26, Vector2.ZERO, 4.5)
+		rt.stage.flash(chest.position, Color("#ffd98a"), 5.0)
 	if door:
 		door.art = "door_open"
 		door.action = "exit"
 		door.display_name = "Leave the vault" if is_boss else "Onward (choose the next room)"
 		door.approach_dy = 0.5
 		rt.refresh_prop(door)
-		rt.atmosphere.light_prop(door)
 	var entry: Vector2 = zone.get_meta("entry")
 	portal = Prop.new()
 	portal.art = "town_portal"
@@ -431,7 +449,6 @@ func _cleared() -> void:
 	portal.position = (entry + Vector2(-64, 0)).round()
 	rt.things.add_child(portal)
 	rt.add_prop(portal)
-	rt.atmosphere.light_prop(portal)
 	Game.commit()
 
 
@@ -454,7 +471,9 @@ func open_chest() -> void:
 	var drops: Array = []
 	for i in 1 + int(exp.get("threat", 0)) / 4:
 		drops.append_array(Loot.roll_treasure(tc, {"ilvl": clampi(level + 2, 1, 99), "fortune": fortune}))
-	Game.spawn_drops(drops, chest.position + Vector2(0, -8))
+	Game.spawn_drops(drops, chest.position)
+	rt.stage.burst(chest.position, 0.6, Color("#ffd98a"), 30, Vector2.ZERO, 5.5)
+	rt.stage.flash(chest.position, Color("#ffd98a"), 6.0)
 	Game.save.stats.chests = int(Game.save.stats.get("chests", 0)) + 1
 	Game.commit()
 
@@ -471,8 +490,8 @@ func take_exit() -> void:
 
 # ----------------------------------------------------------- projectiles
 func mob_shoot(m: Mob, at: Vector2) -> void:
-	var from: Vector2 = m.position + Vector2(0, -20)
-	var dirv := (at + Vector2(0, -16) - from).normalized()
+	var from: Vector2 = m.position
+	var dirv := (at - from).normalized()
 	shots.append({
 		"pos": from, "vel": dirv * (250.0 if m.def.get("projectile", "arrow") == "arrow" else 190.0),
 		"kind": "mob_" + String(m.def.get("projectile", "arrow")), "owner": "mob", "life": 2.2,
@@ -482,24 +501,23 @@ func mob_shoot(m: Mob, at: Vector2) -> void:
 
 func _move_shots(delta: float) -> void:
 	var sh := Game.sheet() if Game.has_hero() else {}
-	var ppos: Vector2 = rt.player.pos + Vector2(0, -16)
+	var ppos: Vector2 = rt.player.pos
 	for i in range(shots.size() - 1, -1, -1):
 		var s: Dictionary = shots[i]
 		s.pos += s.vel * delta
 		s.life -= delta
-		# Shots fly 20px up; they stop where the ground under them is wall. That
-		# ground line is the same feet-to-feet line the shooters' line-of-sight
-		# checks, so a shot that was clear to take is never eaten by a pillar.
-		var done: bool = s.life <= 0 or rt.nav.is_blocked(ZoneNav.cell_of(s.pos + Vector2(0, 20)))
+		# Shots travel along the floor plan, the same line the shooters'
+		# line-of-sight checks, so a clear shot is never eaten by a pillar.
+		var done: bool = s.life <= 0 or rt.nav.is_blocked(ZoneNav.cell_of(s.pos))
 		if not done and s.owner == "player":
 			for m in mobs:
 				if m.dead or m.state == "spawn":
 					continue
-				if (m.position + Vector2(0, -14)).distance_to(s.pos) <= m.radius() + 6.0:
+				if m.position.distance_to(s.pos) <= m.radius() + 6.0:
 					done = true
 					if float(s.get("splash", 0)) > 0:
 						for o in mobs:
-							if not o.dead and o.state != "spawn" and (o.position + Vector2(0, -14)).distance_to(s.pos) <= o.radius() + float(s.splash):
+							if not o.dead and o.state != "spawn" and o.position.distance_to(s.pos) <= o.radius() + float(s.splash):
 								_hit_mob(o, sh)
 					else:
 						_hit_mob(m, sh)
@@ -510,48 +528,38 @@ func _move_shots(delta: float) -> void:
 				hit_player(float(s.dmg), s.type, null)
 		if done:
 			if s.owner == "player" or s.kind == "mob_fire":
-				rt.fx.spark(s.pos, Color("#ffb35a") if s.kind != "arrow" else Color("#e8dcc0"))
+				var c: Color = Color("#e8dcc0") if s.kind == "arrow" else Stage.SHOT_COLORS.get(s.kind, Color("#ffb35a"))
+				rt.stage.burst(s.pos, 0.75, c, 7, Vector2.ZERO, 2.6)
+				if s.kind != "arrow":
+					rt.stage.flash(s.pos, c, 2.2)
 			shots.remove_at(i)
-	_shots_layer.queue_redraw()
+	rt.stage.sync_shots(shots)
+	_bars.queue_redraw()
 
 
-## Draws every projectile (unshaded, so bolts glow in the dark).
-class Shots extends Node2D:
+## Life bars over the monsters (2D, over the stage).
+class Bars extends Node2D:
 	var arena: Arena
 
-	func _init() -> void:
-		var mat := CanvasItemMaterial.new()
-		mat.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
-		material = mat
-
 	func _draw() -> void:
-		for s in arena.shots:
-			var p: Vector2 = s.pos.round()
-			var d: Vector2 = s.vel.normalized()
-			match s.kind:
-				"arrow", "mob_arrow":
-					draw_line(p - d * 7.0, p, Color("#d8ccae"), 1.0)
-					draw_rect(Rect2(p - Vector2(1, 1), Vector2(2, 2)), Color("#ece3cb"))
-				"bolt":
-					for k in 4:
-						var q := (p - d * k * 3.0).round()
-						var c := Color("#c6f4ff") if k == 0 else Color(0.43, 0.84, 1.0, 0.7 - k * 0.15)
-						draw_rect(Rect2(q - Vector2(2, 2) + Vector2(k * 0.5, k * 0.5), Vector2(4 - k, 4 - k)), c)
-				"mob_fire":
-					for k in 4:
-						var q := (p - d * k * 3.0).round()
-						var c := Color("#ffd98a") if k == 0 else Color(0.91, 0.42, 0.16, 0.8 - k * 0.18)
-						draw_rect(Rect2(q - Vector2(2, 2) + Vector2(k * 0.5, k * 0.5), Vector2(4 - k, 4 - k)), c)
-				_:
-					draw_rect(Rect2(p - Vector2(2, 2), Vector2(4, 4)), Color("#6fd6ff"))
+		var stage := arena.rt.stage
+		for m in arena.mobs:
+			if not is_instance_valid(m) or m.dead or m.boss or m.state == "spawn": # the boss has the HUD's bar
+				continue
+			if not (m.life < m.max_life or m.hovered or m.champion):
+				continue
+			var w := 26.0
+			var at := (stage.screen(m.position, m.height() / 32.0 + 0.22) / View.ui_scale).round()
+			var r := Rect2(at - Vector2(w / 2.0, 3), Vector2(w, 3))
+			draw_rect(r.grow(1.0), Color(0, 0, 0, 0.8))
+			draw_rect(Rect2(r.position, Vector2(roundf(w * clampf(m.life / m.max_life, 0.0, 1.0)), 3.0)), Color("#e8483a") if not m.champion else Color("#6f8cff"))
 
 
-## A monster: walks, winds up, hits, dies. Feet on its node position (y-sorted
-## with everything else in the room); the sprite draws behind its own life bar.
+## A monster: walks, winds up, hits, dies. This node is only its place on the
+## floor plan and its rules; `view` is its body on the stage.
 class Mob extends Node2D:
 	var arena: Arena
 	var def: Dictionary
-	var sheet := ""
 	var life := 1.0
 	var max_life := 1.0
 	var damage := [1.0, 2.0]
@@ -561,27 +569,18 @@ class Mob extends Node2D:
 	var dead := false
 	var gone := false
 	var hovered := false
-	var spr: Sprite2D
-	var shadow: Node2D
-	var dir := "south"
+	var view: ActorView
 	var state := "spawn" # spawn | chase | windup | recover | dead
 	var st := 0.0
 	var haste := 1.0
 	var cd := 0.5
-	var anim_t := 0.0
-	var flash := 0.0
 	var moving := false
-	var _height := 44.0
+	var _face_to := Vector2.DOWN
 
 	func setup(d: Dictionary, level: int, champ: bool, mods: Dictionary = {}) -> void:
 		def = d
 		boss = d.get("boss", false)
 		champion = champ and not boss
-		sheet = d.sprite
-		for s in [d.sprite, "mob_skeleton", "player"]:
-			if not Art.char_meta(s).is_empty():
-				sheet = s
-				break
 		# Afflictions: Hardened (life), Savage (damage), Hasted (speed), Ironclad.
 		var lm := Monsters.life_mult(level) * (1.0 + float(mods.get("monsterLife", 0)) / 100.0)
 		var dm := Monsters.damage_mult(level) * (1.0 + float(mods.get("monsterDamage", 0)) / 100.0)
@@ -591,25 +590,21 @@ class Mob extends Node2D:
 		life = max_life
 		damage = [float(d.damage[0]) * dm * (1.5 if champion else 1.0), float(d.damage[1]) * dm * (1.5 if champion else 1.0)]
 		speed = float(d.speed) * (1.15 if champion else 1.0) * haste
-		spr = Sprite2D.new()
-		spr.centered = false
-		spr.offset = ZoneRuntime.char_offset(sheet)
-		spr.show_behind_parent = true
-		spr.texture = Art.char_rotation(sheet, "south")
-		add_child(spr)
-		var m := Art.char_meta(sheet)
-		_height = float(int(m.get("footY", 60)) - int(m.get("bodyTop", 14)))
-		if sheet != d.sprite:
-			spr.modulate = Color(0.7, 1.0, 0.7) # placeholder art: tell them apart
-		if champion:
-			spr.self_modulate = Color(0.75, 0.85, 1.35)
-		modulate.a = 0.0
+
+	## Its body on the current stage (again after the look changes).
+	func dress() -> void:
+		if view and is_instance_valid(view):
+			view.queue_free()
+		view = arena.rt.stage.make_actor(String(def.id), "", "", 1.18 if champion else 1.0, Color("#8fa4ff") if champion else Color.WHITE)
+		view.place(position)
+		view.born = 0.0 if state == "spawn" else 1.0
+		view.snap_facing(arena.rt.player.pos - position)
 
 	func radius() -> float:
 		return float(def.radius) * (1.2 if champion else 1.0)
 
 	func height() -> float:
-		return _height
+		return view.height * 32.0 if view else 48.0
 
 	func title() -> String:
 		return ("Champion " if champion else "") + String(def.name)
@@ -625,31 +620,25 @@ class Mob extends Node2D:
 
 	func take(dmg: float) -> void:
 		life -= dmg
-		flash = 0.08
-		queue_redraw()
+		view.hit(clampf(dmg / max_life, 0.0, 1.0))
 
 	func die() -> void:
 		dead = true
 		state = "dead"
 		st = 0.0
 		hovered = false
-		queue_redraw()
 
 	func _face(to: Vector2) -> void:
 		if to.length() > 0.5:
-			dir = Art.dir_from_vector(to)
+			_face_to = to
 
 	func tick(delta: float, ppos: Vector2, hero_dead: bool) -> void:
 		st += delta
 		cd -= delta
-		anim_t += delta
-		flash -= delta
 		moving = false
 		match state:
 			"spawn":
-				modulate.a = clampf(st / 0.5, 0.0, 1.0)
 				if st >= 0.5:
-					modulate.a = 1.0
 					state = "chase"
 			"chase":
 				if not hero_dead:
@@ -665,18 +654,10 @@ class Mob extends Node2D:
 				if st >= 0.25:
 					state = "chase"
 			"dead":
-				if st > 1.6:
-					modulate.a = maxf(0.0, 1.0 - (st - 1.6) / 0.6)
 				if st > 2.2:
 					gone = true
-					if shadow:
-						shadow.queue_free()
-		_animate()
-		if shadow:
-			shadow.position = position + Vector2(0, -1)
-			shadow.visible = not gone
-		if flash > -0.1 or hovered:
-			queue_redraw()
+					view.queue_free()
+		_show()
 
 	func _chase(delta: float, ppos: Vector2) -> void:
 		var to := ppos - position
@@ -689,7 +670,6 @@ class Mob extends Node2D:
 				if cd <= 0:
 					state = "windup"
 					st = 0.0
-					anim_t = 0.0
 				_face(to)
 				return
 			want = to / dist
@@ -702,7 +682,6 @@ class Mob extends Node2D:
 			elif cd <= 0:
 				state = "windup"
 				st = 0.0
-				anim_t = 0.0
 				_face(to)
 				return
 		if want == Vector2.ZERO:
@@ -734,43 +713,11 @@ class Mob extends Node2D:
 		else:
 			arena.mob_shoot(self, ppos)
 
-	func _animate() -> void:
-		var frames: Array[Texture2D]
-		var fi := 0
-		match state:
-			"dead":
-				frames = Art.char_frames(sheet, "falling_backward", "south")
-				fi = mini(int(st * 8.0), frames.size() - 1)
-			"windup", "recover":
-				frames = Art.char_frames(sheet, "attack", dir)
-				var total := float(def.windup) + 0.25
-				var tt := st if state == "windup" else float(def.windup) + st
-				fi = clampi(int(tt / total * frames.size()), 0, frames.size() - 1)
-			_:
-				if moving:
-					frames = Art.char_frames(sheet, "walking", dir)
-					fi = int(anim_t * 10.0) % maxi(1, frames.size())
-				else:
-					spr.texture = Art.char_rotation(sheet, dir)
-					spr.self_modulate = _tint()
-					return
-		if frames.size() > 0:
-			spr.texture = frames[fi]
-		spr.self_modulate = _tint()
-
-	func _tint() -> Color:
-		if flash > 0:
-			return Color(2.2, 2.2, 2.2)
-		return Color(0.75, 0.85, 1.35) if champion else Color.WHITE
-
-	func _draw() -> void:
-		if dead:
-			return
-		var hurt := life < max_life
-		if not (hurt or hovered or champion or boss):
-			return
-		var w := 40.0 if boss else 24.0
-		var top := -_height - 6.0
-		var r := Rect2(-w / 2.0, top, w, 3.0)
-		draw_rect(r.grow(1.0), Color(0, 0, 0, 0.75))
-		draw_rect(Rect2(r.position, Vector2(roundf(w * clampf(life / max_life, 0.0, 1.0)), 3.0)), Color("#d9443a") if not champion else Color("#5a7cff"))
+	func _show() -> void:
+		view.place(position)
+		view.face(_face_to)
+		view.moving = moving
+		view.highlight = hovered
+		view.born = clampf(st / 0.5, 0.0, 1.0) if state == "spawn" else 1.0
+		view.windup = clampf(st / (float(def.windup) / haste), 0.0, 1.0) if state == "windup" else 0.0
+		view.swing = 0.45 + st / 0.25 * 0.55 if state == "recover" and st < 0.25 else -1.0

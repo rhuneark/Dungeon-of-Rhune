@@ -17,6 +17,7 @@ var target_room := ""
 func _ready() -> void:
 	SaveIO.dir = "user://test_play_saves"
 	SaveIO.wipe_save()
+	View.look = 0
 	steps = [
 		[90, func():
 			game.save.hero = HeroData.new_hero("Tester")
@@ -44,7 +45,7 @@ func _ready() -> void:
 		[230, func():
 			var e = rt.ground_items.entries.back()
 			_check("drop landed", e.landed)
-			_click(_screen(e.rect.get_center()))],
+			_click(e.rect.get_center())],
 		[300, func(): _check("clicking a label picks it up", game.hero().inventory.size() == inv_count + 1, "%d -> %d" % [inv_count, game.hero().inventory.size()])],
 		[305, func():
 			# The nearest NPC (on screen) — walk over by clicking them.
@@ -53,9 +54,9 @@ func _ready() -> void:
 				if best == null or n.pos.distance_to(rt.player.pos) < best.pos.distance_to(rt.player.pos):
 					best = n
 			target_npc = best.id
-			var target = rt.pick(best.pos + Vector2(0, -24))
+			var target = rt.pick(_on(best.pos))
 			print("  nearest NPC: ", best.id, " dist=", best.pos.distance_to(rt.player.pos), " picked=", target.target if target is Dictionary and target.has("target") else target)
-			_click(_screen(best.pos + Vector2(0, -24)))],
+			_click(_on(best.pos))],
 		[520, func(): _check("clicking an NPC walks over and talks", game.ui.dialog.get("npcId", "") == target_npc, str(game.ui.dialog.get("npcId")))],
 		[525, func(): _key(KEY_I)],
 		[535, func(): _check("I opens inventory", game.ui.right == "inventory")],
@@ -92,10 +93,14 @@ func _ready() -> void:
 			_check("monsters spawned", m != null)
 			if m:
 				target_mob = m
-				_click(_screen(m.position + Vector2(0, -m.height() / 2.0)))],
+				_click(_on(m.position, m.height() / 64.0))],
+		[765, func(): _key(KEY_F2)],
+		[769, func(): _check("F2 swaps to the tabletop mid-fight", View.look == 1 and rt.stage.look == 1 and is_instance_valid(rt.player_view))],
 		[770, func(): _check("clicking a monster targets it", rt.player.target == target_mob)],
 		[980, func(): _check("the hero hits it", target_mob == null or not is_instance_valid(target_mob) or target_mob.dead or target_mob.life < target_mob.max_life, str(target_mob.life if is_instance_valid(target_mob) else -1))],
-		[985, func(): _key(KEY_T)],
+		[981, func(): _key(KEY_F1)],
+		[985, func(): _check("F1 swaps back to ink", View.look == 0 and rt.stage.look == 0)],
+		[986, func(): _key(KEY_T)],
 		[1030, func():
 			_check("T returns to the Refuge", game.ui.location == "refuge" and Arena.current == null and float(game.hero().life) == float(game.sheet().life))
 			_check("the unfinished room waits on the map", Expedition.options(game.expedition()) == [target_room])],
@@ -132,7 +137,12 @@ func _find(n: Node, cls: String) -> Node:
 
 
 func _screen(world: Vector2) -> Vector2:
-	return get_viewport().get_canvas_transform() * world
+	return rt.stage.screen(world)
+
+
+## A point on a standing figure (h tiles up).
+func _on(world: Vector2, h := 0.8) -> Vector2:
+	return rt.stage.screen(world, h)
 
 
 func _click(p: Vector2) -> void:

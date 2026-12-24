@@ -181,7 +181,7 @@ class BeltStrip extends Control:
 					draw_rect(r.grow(-1), Color(90 / 255.0, 200 / 255.0, 90 / 255.0, 0.15))
 				draw_rect(r.grow(-1.5), UiKit.EDGE, false, 1.0)
 			else:
-				draw_rect(r.grow(-1), Color("#0a0806"))
+				draw_rect(r.grow(-1), Color(Palette.WELL))
 		var x := 64
 		for c in belt.get("charms", []):
 			var n := Actions.charm_size(c)

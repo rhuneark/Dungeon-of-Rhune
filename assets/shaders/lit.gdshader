@@ -53,6 +53,7 @@ vec3 masonry(vec2 uv, vec2 size, float stagger, float bevel, out vec2 g) {
 	g = (e.x < e.y ? vec2(s.x, 0.0) : vec2(0.0, s.y)) * (1.0 - smoothstep(0.0, bevel, d));
 	return vec3(d, id);
 }
+float cap_off(float up, bool stone) { return stone && up > 0.6 ? 0.0 : 1.0; }
 float peak(vec3 c) { return max(c.r, max(c.g, c.b)); }
 
 void vertex() {
@@ -107,7 +108,8 @@ void fragment() {
 #if STYLE == 1
 		vec3 m = masonry(uv, is_floor ? vec2(2.0) : vec2(0.75, 0.4), is_floor ? 0.0 : 1.0, 0.09, g);
 #else
-		vec3 m = masonry(uv, is_floor ? vec2(1.8, 1.35) : vec2(1.0, 0.55), 1.0, 0.1, g);
+		bool cap = is_stone && raw.y > 0.6;
+		vec3 m = masonry(uv, is_floor ? vec2(2.4, 1.8) : (cap ? vec2(2.0, 1.0) : vec2(1.3, 0.62)), 1.0, 0.07, g);
 #endif
 		wear = fbm(uv * 1.3);
 		joint = smoothstep(0.0, 0.055, m.x);
@@ -115,9 +117,14 @@ void fragment() {
 		vec2 lean = vec2(hash(cell + 1.7), hash(cell + 9.2)) - 0.5;
 		float h0 = fbm(uv * 3.7);
 		vec2 rough = vec2(fbm((uv + vec2(0.015, 0)) * 3.7) - h0, fbm((uv + vec2(0, 0.015)) * 3.7) - h0);
+#if STYLE == 1
 		N = normalize(N + (T * g.x + B * g.y) * 0.75 + (T * lean.x + B * lean.y) * 0.2 - (T * rough.x + B * rough.y) * 3.2);
 		alb *= (0.72 + 0.46 * hash(cell)) * (0.75 + 0.5 * wear) * mix(0.12, 1.0, joint);
 		alb *= 0.6 + 0.4 * smoothstep(0.0, 0.014, abs(fbm(uv * 1.05 + 31.0) - 0.5));
+#else // quiet: big slabs, soft joints; the floor is a stage, not a pattern
+		N = normalize(N + (T * g.x + B * g.y) * 0.5 + (T * lean.x + B * lean.y) * 0.07 - (T * rough.x + B * rough.y) * 0.9);
+		alb *= (0.86 + 0.22 * hash(cell)) * (0.86 + 0.28 * wear) * mix(0.38, 1.0, joint);
+#endif
 	}
 
 	// ---- the paint map: everything that happened on this floor
@@ -131,11 +138,26 @@ void fragment() {
 		vec2 pu = at / map_size;
 		vec2 px = vec2(0.045) / map_size;
 		vec3 p0 = texture(paint, pu).rgb;
+#if STYLE == 0 // liquid: round off the brush marks
+		for (int i = 0; i < 6; i++) {
+			float a = float(i) * 1.0472;
+			p0 += texture(paint, pu + vec2(cos(a), sin(a)) * px * 1.5).rgb;
+		}
+		p0 /= 7.0;
+#endif
+		#if STYLE == 0
+		float bite = 0.16 + 0.16 * fbm(wpos.xz * 2.2);
+#else
 		float bite = 0.10 + 0.42 * smoothstep(0.35, 0.75, fbm(wpos.xz * 5.5)); // the edge dries first
+#endif
+		#if STYLE == 0
+		ink = p0 * smoothstep(bite, bite + 0.3, peak(p0));
+#else
 		ink = p0 * smoothstep(bite, bite + 0.10, peak(p0));
+#endif
 		wet = peak(ink);
 		vec2 ridge = vec2(peak(texture(paint, pu + vec2(px.x, 0)).rgb), peak(texture(paint, pu + vec2(0, px.y)).rgb)) - peak(p0);
-		N = normalize(N - vec3(ridge.x, 0.0, ridge.y) * 1.6 * smoothstep(0.0, 0.1, wet));
+		N = normalize(N - vec3(ridge.x, 0.0, ridge.y) * (STYLE == 0 ? 0.35 : 1.6) * smoothstep(0.0, 0.1, wet));
 		ink = pow(ink, vec3(2.2));
 	}
 
@@ -144,18 +166,17 @@ void fragment() {
 	float edge = 1.0 - facing;
 	float deep = smoothstep(0.0, -7.0, wpos.y);
 #if STYLE == 0
-	ambient = vec3(0.38, 0.37, 0.56) * (0.6 + 0.4 * N.y);
+	ambient = vec3(0.36, 0.38, 0.43) * (0.62 + 0.38 * N.y);
 	if (is_body || is_rune) {
-		// A dark core wrapped in brushstrokes that never stop flowing.
+		// A dark core with one clean lit edge, and a slow current inside.
 		vec3 hue = is_rune ? mix(alb, essence, 0.65) : alb;
-		float ang = atan(lpos.z, lpos.x);
-		float flow = fbm(vec2(ang * 1.6 + lpos.y * 1.3 + seed * 7.0, lpos.y * 2.6 - t * 0.55));
-		float stroke = smoothstep(0.075, 0.0, abs(flow - 0.5)) + 0.7 * smoothstep(0.05, 0.0, abs(flow - 0.34));
-		float bristle = 0.55 + 0.45 * noise(vec2(ang * 14.0, lpos.y * 16.0));
-		float outline = smoothstep(0.5, 0.82, edge + 0.14 * noise(lpos.xy * 11.0 + t));
-		glow += hue * (stroke * bristle * 0.7 + outline * 1.5) * (0.8 + windup * 2.2) * glow_mul;
-		alb = hue * 0.22 + 0.004;
-		gloss = 0.5;
+		hue = mix(vec3(dot(hue, vec3(0.3, 0.6, 0.1))), hue, 0.78);
+		float flow = noise(vec2(lpos.x * 2.4 + lpos.z * 2.0 + seed * 7.0, lpos.y * 2.0 - t * 0.45));
+		float brush = smoothstep(0.13, 0.02, abs(flow - 0.52)) * (0.45 + 0.55 * facing);
+		float rim = smoothstep(0.45, 0.9, edge);
+		glow += hue * (brush * 0.5 + rim * 1.45) * (0.8 + windup * 2.4) * glow_mul;
+		alb = hue * 0.3;
+		gloss = 0.35;
 	}
 	if (is_wood) {
 		alb *= 0.55 + 0.6 * fbm(vec2(uv.x * 1.2, uv.y * 11.0));
@@ -163,24 +184,24 @@ void fragment() {
 	}
 	if (is_stone || is_floor) {
 		gloss = 0.10;
-		// Dormant script wakes up near the hero.
+		// Dormant script wakes on a few stones, only where the hero stands.
 		vec2 gc = uv / 0.4;
 		vec2 gi = floor(gc), gf = fract(gc) - 0.5;
-		float on = step(is_floor ? 0.93 : 0.72, hash(cell * 1.31 + 0.5)) * joint;
+		float on = step(is_floor ? 0.8 : 0.86, hash(cell * 1.31 + 0.5)) * joint * cap_off(raw.y, is_stone) * step(-0.1, wpos.y);
 		float h1 = hash(gi + 5.0), h2 = hash(gi + 2.0), side = h1 > 0.5 ? 1.0 : -1.0;
 		float d1 = seg(gf, vec2(-0.12 * side, -0.4), vec2(-0.12 * side, 0.4));
 		d1 = min(d1, seg(gf, vec2(-0.12 * side, 0.4 - h2 * 0.35), vec2(0.24 * side, 0.18 - h2 * 0.35)));
 		if (h2 > 0.4) d1 = min(d1, seg(gf, vec2(-0.12 * side, -0.05), vec2(0.24 * side, h1 * 0.4 - 0.35)));
 		if (h1 > 0.75) d1 = min(d1, seg(gf, vec2(0.24 * side, -0.35), vec2(0.24 * side, 0.3)));
 		float glyph = smoothstep(0.09, 0.035, d1) * step(0.12, hash(gi));
-		float wake = exp(-pow(distance(wpos.xz, hero.xz) / 4.6, 2.0));
-		glow += mix(accent, essence, 0.5) * glyph * on * (0.03 + wake * 0.75) * (0.75 + 0.25 * sin(t * 1.7 + cell.x)) * (1.0 - deep);
+		float wake = exp(-pow(distance(wpos.xz, hero.xz) / 2.7, 2.0));
+		glow += accent * glyph * on * wake * 0.4 * (0.75 + 0.25 * sin(t * 1.7 + cell.x)) * (1.0 - deep);
 	}
-	// Ink is alive: pooled brighter in the middle, with slow currents in it.
-	float current = 0.5 + 0.7 * smoothstep(0.35, 0.65, fbm(wpos.xz * 0.95 + vec2(t * 0.16, -t * 0.11)));
-	alb = mix(alb, vec3(0.004), smoothstep(0.05, 0.35, wet) * 0.85);
-	gloss = max(gloss, smoothstep(0.1, 0.4, wet) * 0.8);
-	glow += ink * current * 0.8;
+	// Spilled ink: near-black and wet, its colour only in the shallow edge.
+	float shore = smoothstep(0.05, 0.4, wet) * (1.0 - smoothstep(0.4, 0.8, wet));
+	alb = mix(alb, ink * 0.16, smoothstep(0.02, 0.2, wet));
+	gloss = max(gloss, smoothstep(0.1, 0.4, wet) * 0.9);
+	glow += ink * (0.09 + 0.22 * shore);
 #else
 	ambient = vec3(0.24, 0.17, 0.19) * (0.65 + 0.35 * N.y);
 	if (is_wood) {
@@ -212,7 +233,7 @@ void fragment() {
 	float fade = 1.0;
 #if STYLE == 0
 	fade = exp(min(wpos.y, 0.0) / 3.2); // the drop swallows everything
-	glow = mix(vec3(0.004, 0.003, 0.014), glow, fade);
+	glow = mix(vec3(0.0), glow, fade);
 #endif
 	ALBEDO = mix(alb, vec3(0.0), max(1.0 - fade, flash));
 	gloss *= fade;

@@ -20,13 +20,13 @@ func _ready() -> void:
 	mouse_filter = MOUSE_FILTER_IGNORE
 	_life = Orb.new()
 	_life.label = "Life"
-	_life.top = Color("#e0533f")
-	_life.bottom = Color("#7a1d14")
+	_life.top = Color(Palette.DANGER)
+	_life.bottom = Color("#5e1420")
 	add_child(_life)
 	_flask = Orb.new()
 	_flask.label = "Flask"
-	_flask.top = Color("#c68cff")
-	_flask.bottom = Color("#3d1b7a")
+	_flask.top = Color(Palette.FLASK)
+	_flask.bottom = Color("#33235c")
 	_flask.tip = _flask_tip
 	_flask.clicked = func(): Game.drink_flask()
 	add_child(_flask)
@@ -36,7 +36,7 @@ func _ready() -> void:
 	add_child(_bar)
 
 	_zone = UiKit.vbox(0)
-	_zone_title = UiKit.shadowed(UiKit.label("The Refuge", "head", UiKit.GOLD))
+	_zone_title = UiKit.shadowed(UiKit.label("The Refuge", "head", UiKit.PARCH))
 	_zone_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_zone.add_child(_zone_title)
 	_zone_sub = UiKit.shadowed(UiKit.label("SAFE", "label", UiKit.DIM))
@@ -128,7 +128,7 @@ func _on_ui(keys: Array) -> void:
 		_plate.visible = not h.is_empty() and Game.ui.overlay == ""
 		if _plate.visible:
 			var v := UiKit.vbox(0)
-			var t := UiKit.label(h.text, "t10", Color(h.get("color", "#e8dcc0")))
+			var t := UiKit.label(h.text, "t10", Color(h.get("color", Palette.BONE)))
 			t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			v.add_child(t)
 			if h.get("sub", "") != "":
@@ -210,8 +210,8 @@ func _rebuild_bar() -> void:
 	var btns := UiKit.hbox(2)
 	for b in buttons:
 		var btn := UiKit.button(b[0], b[3], 4, b[2])
-		var hk := UiKit.label(b[1], "label", UiKit.DIM)
-		btn.text = String(b[0]) + "  "
+		var hk := UiKit.label(b[1], "label", UiKit.FAINT)
+		btn.text = String(b[0]) + "    "
 		hk.position = Vector2(0, 4)
 		btn.add_child(hk)
 		btn.resized.connect(func(): hk.position = Vector2(btn.size.x - 9, 4))
@@ -260,7 +260,7 @@ class Orb extends Control:
 			var hw := floorf(sqrt(maxf(0.0, r * r - dy * dy)) + 0.5)
 			if hw <= 0:
 				continue
-			var c := Color("#0a0806")
+			var c := Color(Palette.WELL)
 			if y >= level:
 				c = top.lerp(bottom, float(y) / 43.0)
 			draw_rect(Rect2(r - hw, y, hw * 2, 1), c)
@@ -298,10 +298,10 @@ class BossBar extends Control:
 		var r := Rect2(0, 8, size.x, 6)
 		draw_rect(r.grow(2), Color.BLACK)
 		draw_rect(r.grow(1), UiKit.EDGE_HI)
-		draw_rect(r, Color("#2a0d0a"))
-		draw_rect(Rect2(r.position, Vector2(roundf(size.x * frac), r.size.y)), Color("#c0392b"))
+		draw_rect(r, UiKit.WELL)
+		draw_rect(Rect2(r.position, Vector2(roundf(size.x * frac), r.size.y)), Color(Palette.DANGER))
 		var tw := UiKit.F_BODY.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
 		var p := Vector2(roundf((size.x - tw) / 2.0), 5)
 		draw_string(UiKit.F_BODY, p + Vector2(1, 1), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color.BLACK)
-		draw_string(UiKit.F_BODY, p, label, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, UiKit.GOLD)
+		draw_string(UiKit.F_BODY, p, label, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, UiKit.PARCH)
 

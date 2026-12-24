@@ -48,12 +48,12 @@ static func socket_layout(n: int, cw: int, ch: int) -> Array[Vector2]:
 static func quality_bg(item: Dictionary) -> Color:
 	var b := ItemBases.get_base(item.baseId)
 	if b.category == "rhune":
-		return Color(1.0, 155 / 255.0, 61 / 255.0, 0.16)
+		return Color(UiKit.RHUNE, 0.13)
 	match item.quality:
-		"magic": return Color(120 / 255.0, 150 / 255.0, 1.0, 0.13)
-		"rare": return Color(243 / 255.0, 211 / 255.0, 74 / 255.0, 0.13)
-		"unique", "rhuneword": return Color(201 / 255.0, 164 / 255.0, 107 / 255.0, 0.20)
-	return Color(1, 1, 1, 0.04)
+		"magic": return Color(UiKit.MAGIC, 0.15)
+		"rare": return Color(UiKit.RARE, 0.13)
+		"unique", "rhuneword": return Color(UiKit.UNIQUE, 0.17)
+	return Color(UiKit.EDGE_HI, 0.12)
 
 
 static func draw(ci: CanvasItem, item: Dictionary, at: Vector2, show_sockets := true, tint := Color.WHITE) -> void:

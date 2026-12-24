@@ -37,8 +37,8 @@ func float_text(text: String, color: Color, at: Vector2, h := 1.8) -> void:
 
 
 ## A damage number that hops up and fades (crits bigger and gold).
-func number(at: Vector2, h: float, value: float, crit := false, color := Color("#e8e4d8")) -> void:
-	_add(pixel_label(str(roundi(value)) + ("!" if crit else ""), Color("#f3d34a") if crit else color, 20 if crit else 10, 2), at, h, 0.65, 16.0, randf_range(-6, 6))
+func number(at: Vector2, h: float, value: float, crit := false, color := Color(Palette.BONE)) -> void:
+	_add(pixel_label(str(roundi(value)) + ("!" if crit else ""), Color(Palette.RARE) if crit else color, 20 if crit else 10, 2), at, h, 0.65, 16.0, randf_range(-6, 6))
 
 
 func _pin(i: Dictionary) -> void:

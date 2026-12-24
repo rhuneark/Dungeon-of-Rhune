@@ -5,7 +5,7 @@ Pack tools/art/out/ into game-ready files:
   assets/art/tiles/<set>.png    4x4 Wang tile atlas per terrain pair
   assets/art/props/*.png        map objects (copied, despeckled, recoloured per spec)
   assets/art/glow/*.png         the light-emitting pixels of props (see glow_of)
-  assets/art/icons/*.png        item icons (copied)
+  assets/art/icons/*.png        item icons (colour-graded, see grade.py)
   assets/art/art_meta.json      metadata the game reads (frame grids, tile corners, sizes)
 
   python3 tools/art/pack.py
@@ -20,6 +20,7 @@ import sys
 from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import grade  # noqa: E402
 import spec  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -239,7 +240,10 @@ def copy_dir(kind):
         im = Image.open(os.path.join(src, f)).convert("RGBA")
         if kind == "props":
             im = recolour(despeckle(im), getattr(spec, "PROP_REMAP", {}).get(f[:-4], {}))
-        im.save(os.path.join(dst, f), optimize=True)
+        if kind == "icons":
+            grade.save(grade.grade(im), os.path.join(dst, f))
+        else:
+            im.save(os.path.join(dst, f), optimize=True)
         bbox = im.getbbox() or (0, 0, im.width, im.height)
         meta[f[:-4]] = {"w": im.width, "h": im.height, "bbox": list(bbox)}
         if kind == "props":

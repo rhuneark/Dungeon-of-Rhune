@@ -12,7 +12,7 @@ static func gain_xp(hero: Dictionary, amount: float, xp_gain_pct := 0.0) -> void
 		hero.xp -= HeroData.xp_to_next(hero.level)
 		hero.level += 1
 		hero.attrPoints += HeroData.ATTR_POINTS_PER_LEVEL
-		Game.toast("Level %d! +%d attribute points (C)" % [hero.level, HeroData.ATTR_POINTS_PER_LEVEL], "#f3d34a")
-		Game.float_text("LEVEL UP", "#f3d34a")
+		Game.toast("Level %d! +%d attribute points (C)" % [hero.level, HeroData.ATTR_POINTS_PER_LEVEL], Palette.RARE)
+		Game.float_text("LEVEL UP", Palette.RARE)
 	if hero.level >= HeroData.MAX_LEVEL:
 		hero.xp = 0

@@ -2,9 +2,9 @@ class_name ItemTooltip
 ## D2-style item tooltip lines: centred, blue for magic properties, red for
 ## unmet requirements, gold for prices.
 
-const BLUE := Color("#7896ff")
-const RED := Color("#d9534f")
-const SOFT := Color("#cfc6b0")
+const BLUE := Color(Palette.MAGIC)
+const RED := Color(Palette.DANGER)
+const SOFT := Color(Palette.BONE)
 
 
 static func _join(mods: Array) -> String:
@@ -64,7 +64,7 @@ static func lines(item: Dictionary, ctx := "none", price := -1, extra: Array = [
 		for m in v.heroMods:
 			out.append({"text": Stats.describe_mod(m), "color": BLUE})
 		for q in v.quirks:
-			out.append({"text": ItemText.quirk_text(q), "color": Color("#8fd18f")})
+			out.append({"text": ItemText.quirk_text(q), "color": Color(Palette.GOOD)})
 	if int(item.get("sockets", 0)) > 0:
 		out.append({"text": "Socketed (%d)" % int(item.sockets), "color": BLUE})
 	if item.quality == "rhuneword" and not unid:
@@ -76,7 +76,7 @@ static func lines(item: Dictionary, ctx := "none", price := -1, extra: Array = [
 	for c in item.get("charms", []):
 		out.append({"text": "Charm: " + ItemText.item_name(c), "color": Color(ItemText.item_color(c))})
 	if v.get("flavor", "") != "" and not unid:
-		out.append({"text": v.flavor, "color": Color("#c9b994"), "gap": true})
+		out.append({"text": v.flavor, "color": Color(Palette.ASH), "gap": true})
 	if item.quality == "unique" and item.get("uniqueId", "") != "" and not unid:
 		if not Game.save.get("codex", {}).has("u:%s" % item.uniqueId):
 			out.append({"text": "New to your Codex!", "color": UiKit.GOLD})

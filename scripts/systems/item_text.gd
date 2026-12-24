@@ -4,16 +4,16 @@ class_name ItemText
 ## prices. The tooltip renders exactly what view_item() returns.
 
 const QUALITY_COLORS := {
-	"crude": "#8d8d8d",
-	"normal": "#ece6d6",
-	"superior": "#ece6d6",
-	"magic": "#7896ff",
-	"rare": "#f3d34a",
-	"unique": "#c9a46b",
-	"rhuneword": "#c9a46b",
-	"rhune": "#ff9b3d",
-	"socketed": "#a3a3a3",
-	"gold": "#f3d34a",
+	"crude": Palette.CRUDE,
+	"normal": Palette.BONE,
+	"superior": Palette.BONE,
+	"magic": Palette.MAGIC,
+	"rare": Palette.RARE,
+	"unique": Palette.UNIQUE,
+	"rhuneword": Palette.RHUNE,
+	"rhune": Palette.RHUNE,
+	"socketed": Palette.ASH,
+	"gold": Palette.GOLD,
 }
 
 const QUALITY_LABELS := {

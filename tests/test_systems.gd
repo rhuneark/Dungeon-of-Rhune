@@ -187,7 +187,7 @@ func test_items() -> void:
 	check("item: belts roll 1-8 charm slots by base", belt.charmSlots >= 6 and belt.charmSlots <= 8 and belt.charms.is_empty(), belt.get("charmSlots"))
 	check("item: only belts get charm slots", not ItemGen.create_item("helm", {"ilvl": 12}).has("charmSlots"))
 	var rh := ItemGen.create_item("rhune_ember", {"ilvl": 5, "quality": "magic"})
-	eq("item: rhune stays normal + rhune colour", [rh.quality, ItemText.item_color(rh)], ["normal", "#ff9b3d"])
+	eq("item: rhune stays normal + rhune colour", [rh.quality, ItemText.item_color(rh)], ["normal", Palette.RHUNE])
 	var curio := ItemGen.create_item("curio_small", {"ilvl": 30, "quality": "rare"})
 	eq("item: charm rare -> magic", curio.quality, "magic")
 	eq("item: charm names", ["curio_small", "curio_medium", "curio_large"].map(func(b): return ItemBases.get_base(b).name), ["Small Charm", "Large Charm", "Grand Charm"])

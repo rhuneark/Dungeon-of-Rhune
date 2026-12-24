@@ -162,7 +162,7 @@ func add_prop(p: Prop) -> void:
 		"approach": p.approach_point(),
 		"range": (34.0 if is_decal else 30.0) if p.action != "none" else -1.0,
 		"node": p,
-		"color": "#e8d9b0" if p.action != "none" else "#a89f8a",
+		"color": Palette.BONE if p.action != "none" else Palette.ASH,
 	})
 
 
@@ -189,7 +189,7 @@ func _add_npc(s: NpcSpot) -> void:
 		"approach": at + Vector2(0, 22),
 		"range": 44.0,
 		"node": s,
-		"color": "#e8d9b0",
+		"color": Palette.BONE,
 	})
 
 
@@ -260,7 +260,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed("look_ink") or event.is_action_pressed("look_tabletop"):
 		View.set_look(StageLook.INK if event.is_action_pressed("look_ink") else StageLook.TABLETOP)
-		Game.toast("Look: %s" % StageLook.NAMES[View.look], "#d9b26a")
+		Game.toast("Look: %s" % StageLook.NAMES[View.look], Palette.GOLD)
 		return
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		if event.pressed:
@@ -503,7 +503,7 @@ func flash_hurt() -> void:
 func _dead(_delta: float) -> void:
 	if player_view.dead_t < 0.0:
 		player_view.die(-player.face)
-		stage.splat(player.pos, 1.3, Color("#c21c2c"))
+		stage.splat(player.pos, 1.3, Color(Palette.BLOOD))
 	_set_hover(null)
 
 

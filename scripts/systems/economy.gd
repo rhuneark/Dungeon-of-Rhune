@@ -70,10 +70,10 @@ static func buy(npc_id: String, uid: String) -> void:
 		return
 	var price := vendor_price(item)
 	if hero.gold < price:
-		Game.float_text("Not enough gold.", "#e8e4d8")
+		Game.float_text("Not enough gold.", Palette.BONE)
 		return
 	if not Grid.auto_place(Actions.grid_of("inv"), item):
-		Game.float_text("I have no room.", "#e8e4d8")
+		Game.float_text("I have no room.", Palette.BONE)
 		return
 	Grid.remove_item(grid, uid)
 	hero.gold -= price
@@ -103,7 +103,7 @@ static func gamble(base_id: String) -> void:
 	if offer.is_empty():
 		return
 	if hero.gold < offer.price:
-		Game.float_text("Not enough gold.", "#e8e4d8")
+		Game.float_text("Not enough gold.", Palette.BONE)
 		return
 	var rng := Rng.new()
 	var ilvl := maxi(1, hero.level + rng.int_range(-2, 4))
@@ -116,13 +116,13 @@ static func gamble(base_id: String) -> void:
 		quality = "rare"
 	var item := ItemGen.create_item(base_id, {"ilvl": ilvl, "quality": quality, "rng": rng, "identified": true})
 	if not Grid.auto_place(Actions.grid_of("inv"), item):
-		Game.float_text("I have no room.", "#e8e4d8")
+		Game.float_text("I have no room.", Palette.BONE)
 		return
 	hero.gold -= offer.price
 	Game.save.stats.gambles += 1
 	Actions.register_find(item)
 	if item.quality == "unique":
-		Game.float_text("!!!", "#c9a46b")
+		Game.float_text("!!!", Palette.UNIQUE)
 	Game.commit()
 
 
@@ -142,12 +142,12 @@ static func punch_sockets(item: Dictionary) -> void:
 		return
 	var cost := socket_cost(item)
 	if hero.gold < cost:
-		Game.float_text("Not enough gold.", "#e8e4d8")
+		Game.float_text("Not enough gold.", Palette.BONE)
 		return
 	var mx: int = ItemBases.get_base(item.baseId).maxSockets
 	hero.gold -= cost
 	item.sockets = Rng.world().int_range(ceili(mx / 2.0), mx)
-	Game.toast("Brannoc punches %d socket%s." % [item.sockets, "s" if item.sockets > 1 else ""], "#a3a3a3")
+	Game.toast("Brannoc punches %d socket%s." % [item.sockets, "s" if item.sockets > 1 else ""], Palette.ASH)
 	Game.commit()
 
 
@@ -248,5 +248,5 @@ static func transmute(contents: Array) -> Array:
 	var out := _make(recipe.id, contents)
 	for o in out:
 		Actions.register_find(o)
-	Game.toast("The crucible hisses: %s." % recipe.name, "#ff9b3d")
+	Game.toast("The crucible hisses: %s." % recipe.name, Palette.RHUNE)
 	return out

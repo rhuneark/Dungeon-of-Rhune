@@ -29,7 +29,7 @@ func _rebuild() -> void:
 
 	var bg := TextureRect.new()
 	var grad := Gradient.new()
-	grad.set_color(0, Color("#241a12"))
+	grad.set_color(0, UiKit.PANEL2)
 	grad.set_color(1, UiKit.INK)
 	grad.set_offset(1, 0.7)
 	var gt := GradientTexture2D.new()
@@ -182,8 +182,8 @@ func _start() -> void:
 		return
 	creating = false
 	_enter()
-	get_tree().create_timer(0.6).timeout.connect(func(): Game.toast("Thornwick sank into the Deep. Its last people hold out here, in the Refuge.", "#d9b26a"))
-	get_tree().create_timer(4.0).timeout.connect(func(): Game.toast("Talk to Captain Maren at the map table to chart an expedition.", "#d9b26a"))
+	get_tree().create_timer(0.6).timeout.connect(func(): Game.toast("Thornwick sank into the Deep. Its last people hold out here, in the Refuge.", Palette.GOLD))
+	get_tree().create_timer(4.0).timeout.connect(func(): Game.toast("Talk to Captain Maren at the map table to chart an expedition.", Palette.GOLD))
 
 
 func _play() -> void:

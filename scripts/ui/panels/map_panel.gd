@@ -58,7 +58,7 @@ static func _hint(e: Dictionary) -> String:
 
 func _pick(id: String) -> void:
 	if not _can_walk():
-		Game.float_text("Clear this room first.", "#e8e4d8")
+		Game.float_text("Clear this room first.", Palette.BONE)
 		return
 	Game.enter_room(id)
 
@@ -115,7 +115,7 @@ static func summary_lines(e: Dictionary, colored := false) -> Array:
 		var def: Dictionary = Expeditions.AFFLICTIONS[a]
 		out.append(c.call("%s x%d: %s" % [def.name, int(e.afflictions[a]), def.desc], UiKit.BAD))
 	for d in Expedition.dreads(e):
-		out.append(c.call("Dread %s: %s" % [d.name, d.desc], Color("#ff6a5a")))
+		out.append(c.call("Dread %s: %s" % [d.name, d.desc], Color(Palette.DANGER)))
 	return out
 
 
@@ -195,7 +195,7 @@ class MapCanvas extends Control:
 		elif open:
 			frame = UiKit.PARCH
 		if n.greedy and not cleared:
-			frame = UiKit.BAD if not open else Color("#ff6a5a")
+			frame = UiKit.BAD if not open else Color(Palette.DANGER)
 		draw_rect(rect, UiKit.PANEL)
 		draw_rect(rect, frame, false, 2.0 if open or id == hovered else 1.0)
 		var tex := Art.icon_texture(String(r.icon))

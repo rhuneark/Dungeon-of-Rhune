@@ -128,7 +128,8 @@ weights. Grid ("tetris") inventory, paperdoll with **four ring slots** (two each
 stash, D2 cursor pickup/place/swap. Loot on the ground is never drawn as the item: a drop arcs
 out as a spark, lands with a flash, and becomes its name over a glowing ring with a beam of
 light whose height and colour say how good it is (a white glint for plain items, a blue beam for
-magic, tall gold/orange beams with drifting motes and floor light for rares, rhunes and uniques).
+magic, tall yellow, teal and orange beams with drifting motes and floor light for rares, rhunes and
+uniques).
 
 **Belts and charms.** Every belt rolls 1-8 charm slots (Sash 1-3, Belt 2-5, Heavy Belt 4-6, War
 Girdle 6-8). Charms only work slotted into your equipped belt, and take slots by size: Small 1,
@@ -154,14 +155,18 @@ Brannoc (crucible, sockets), Pell (trade), "Lucky" Odo (sealed goods = gambling)
 fight and break off low in front of it, everything casts shadows, and anything between you and
 the camera dissolves. There are two looks, switchable at any time, even mid-fight:
 
-- **Living Ink** (F1): moonlit stone over a drowned abyss. Creatures are dark cores wrapped in
-  flowing brushstrokes that collapse into puddles; dormant script on the floor wakes near you.
+- **Living Ink** (F1): quiet slate over a black drop, warmed by firelight. Creatures are dark ink
+  with one lit edge that collapse into puddles; dormant script on the floor wakes at your feet.
 - **Haunted Tabletop** (F2): the room is a board on a candlelit table. Carved pieces hop on round
   bases, are set down by an invisible hand, and topple when they die.
 
 In both, the floor remembers: every hit and kill stains it for the rest of the fight. Your build
 shows: the weapon you equip is in your hands, the element your gear deals most colours the light
 you carry, and each expedition boon is a mote circling you.
+
+**Colour.** One palette (`scripts/content/palette.gd`) for the world, the UI and the loot: ink, bone
+and a little ember, with each strong hue meaning one thing (gold = yours, red = danger, teal =
+rhunes; magic blue, rare yellow, unique orange). Item icons are graded to it (`tools/art/grade.py`).
 
 **UI.** The UI layer scales by a whole number (UI canvas ≥ 690×430; 1.5× on 645–860 px tall
 windows) and text is the plain Jersey 10 pixel face; the gothic face is only the logo. Options (O)

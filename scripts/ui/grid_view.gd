@@ -91,7 +91,7 @@ func _draw() -> void:
 	var inner := Vector2(gw * CELL, gh * CELL)
 	draw_rect(Rect2(Vector2.ZERO, inner + Vector2(2, 2)), Color.BLACK)
 	draw_rect(Rect2(Vector2.ONE, inner), UiKit.WELL)
-	var line := Color("#2a2018")
+	var line := Color(Palette.RAISED)
 	for x in gw:
 		draw_rect(Rect2(Vector2(1 + x * CELL, 1), Vector2(1, inner.y)), line)
 	for y in gh:

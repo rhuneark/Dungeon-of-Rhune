@@ -7,8 +7,10 @@ class_name Figures
 ##          radius (of its round base), color (what it bleeds)}
 
 const COLORS := {
-	"skeleton": Color("#efe2bf"), "ghoul": Color("#8fd14a"), "archer": Color("#3fd6c4"), "brute": Color("#9a5cff"),
-	"cultist": Color("#ff8a2a"), "wraith": Color("#6fc4ff"), "warden": Color("#ffc23d"), "player": Color("#ffffff"),
+	# One dusty hue each, at about the same brightness; only fire (the cultist)
+	# is allowed to be loud. Teal is left out on purpose: it means rhunes.
+	"skeleton": Color("#e4d9bf"), "ghoul": Color("#93b862"), "archer": Color("#d08a90"), "brute": Color("#9c80d0"),
+	"cultist": Color("#f28a3e"), "wraith": Color("#a4cdf0"), "warden": Color("#f0bb55"), "player": Color("#ffffff"),
 }
 const DARK := Color("#1b1820")
 const STEEL := Color("#aeb6c4")

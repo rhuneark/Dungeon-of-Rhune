@@ -29,7 +29,7 @@ func _rebuild() -> void:
 	add_theme_stylebox_override("panel", UiKit.frame(9))
 	var v := UiKit.vbox(3)
 	var head := UiKit.hbox(4)
-	head.add_child(UiKit.label(d.title, "head", UiKit.GOLD))
+	head.add_child(UiKit.label(d.title, "head", UiKit.PARCH))
 	head.add_child(UiKit.spacer())
 	if d.get("sub", "") != "":
 		head.add_child(UiKit.label(String(d.sub).to_upper(), "label", UiKit.DIM))

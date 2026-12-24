@@ -72,7 +72,7 @@ func build(body: VBoxContainer) -> void:
 
 	l.add_child(UiKit.gap(4))
 	l.add_child(UiKit.label("DEFENSE", "label", UiKit.DIM))
-	_row(l, "Life", str(int(sh.life)), Color("#e06a5a"))
+	_row(l, "Life", str(int(sh.life)), Color(Palette.DANGER))
 	_row(l, "Armor", str(int(sh.armor)))
 	_row(l, "Block", "%d%%" % int(sh.block))
 	var cap: int = CharacterSheet.RES_CAP
@@ -83,8 +83,8 @@ func build(body: VBoxContainer) -> void:
 	_row(l, "Damage Reduced", str(int(sh.raw.get("dmgReduce", 0))))
 	_row(l, "Thorns", str(int(sh.raw.get("thorns", 0))))
 	_row(l, "Life Regen", UiKit.fmt_num(sh.lifeRegen))
-	_row(l, "Flask Heal", str(int(sh.flask.heal)), Color("#c68cff"), sh.flask.name)
-	_row(l, "Flask Recovery", "%ss" % UiKit.fmt_num(snappedf(sh.flask.cooldown, 0.1)), Color("#c68cff"))
+	_row(l, "Flask Heal", str(int(sh.flask.heal)), Color(Palette.FLASK), sh.flask.name)
+	_row(l, "Flask Recovery", "%ss" % UiKit.fmt_num(snappedf(sh.flask.cooldown, 0.1)), Color(Palette.FLASK))
 
 	r.add_child(UiKit.label("OFFENSE", "label", UiKit.DIM))
 	var kind_name: String = {"melee": "Melee", "ranged": "Bow", "spell": "Caster"}.get(sh.attack.kind, "Melee")
@@ -101,7 +101,7 @@ func build(body: VBoxContainer) -> void:
 	_row(r, "Life Stolen", "%s%%" % UiKit.fmt_num(sh.raw.get("lifeLeech", 0)))
 	_row(r, "Move Speed", "+%s%%" % UiKit.fmt_num(sh.moveSpeed))
 	r.add_child(UiKit.gap(4))
-	r.add_child(UiKit.label("FORTUNE", "label", UiKit.GOLD))
+	r.add_child(UiKit.label("FORTUNE", "label", UiKit.DIM))
 	var f: Dictionary = sh.fortune
 	_row(r, "Rarity Find", "+%s%%" % UiKit.fmt_num(f.rarity), UiKit.GOLD, "Better quality on every item that drops (diminishing returns for rare and unique).")
 	_row(r, "Item Quantity", "+%s%%" % UiKit.fmt_num(f.quantity), UiKit.GOLD, "Fewer empty drops.")

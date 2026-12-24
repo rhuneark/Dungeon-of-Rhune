@@ -7,25 +7,25 @@ class_name UiKit
 const F_BODY := preload("res://assets/fonts/jersey10.woff2")
 const F_TITLE := preload("res://assets/fonts/jacquarda9.woff2")
 
-const INK := Color("#0d0b09")
-const PANEL := Color("#17120e")
-const PANEL2 := Color("#221a13")
-const PANEL3 := Color("#2c2219")
-const EDGE := Color("#4a3826")
-const EDGE_HI := Color("#8a6a42")
-const DARK := Color("#120d09")
-const WELL := Color("#0e0b08")
-const ROW_LINE := Color("#241b13")
-const GOLD := Color("#d9b26a")
-const PARCH := Color("#e8dcc0")
-const DIM := Color("#bcae92")
-const FAINT := Color("#82765f")
-const MAGIC := Color("#7896ff")
-const RARE := Color("#f3d34a")
-const UNIQUE := Color("#c9a46b")
-const RHUNE := Color("#ff9b3d")
-const GOOD := Color("#6fbf5a")
-const BAD := Color("#d9534f")
+const INK := Color(Palette.VOID)
+const PANEL := Color(Palette.PANEL)
+const PANEL2 := Color(Palette.RAISED)
+const PANEL3 := Color(Palette.BUTTON)
+const EDGE := Color(Palette.LINE)
+const EDGE_HI := Color(Palette.EDGE)
+const DARK := Color(Palette.VOID)
+const WELL := Color(Palette.WELL)
+const ROW_LINE := Color(Palette.RAISED)
+const GOLD := Color(Palette.GOLD)
+const PARCH := Color(Palette.BONE)
+const DIM := Color(Palette.ASH)
+const FAINT := Color(Palette.MIST)
+const MAGIC := Color(Palette.MAGIC)
+const RARE := Color(Palette.RARE)
+const UNIQUE := Color(Palette.UNIQUE)
+const RHUNE := Color(Palette.RHUNE)
+const GOOD := Color(Palette.GOOD)
+const BAD := Color(Palette.DANGER)
 
 ## style id -> [font, size]. t10 body, t20 big text, head = window titles,
 ## label = captions (same face as body; colour sets them apart), logo = title screen.
@@ -81,7 +81,7 @@ static func frame(pad := 7, fill := PANEL) -> StyleBoxTexture:
 
 static func tip_frame() -> StyleBoxTexture:
 	if not _cache.has("tip"):
-		_cache.tip = _sb(_rings([Color.BLACK, EDGE_HI, DARK, EDGE], Color(10 / 255.0, 8 / 255.0, 6 / 255.0, 0.94)), 4, [9, 6, 9, 6])
+		_cache.tip = _sb(_rings([Color.BLACK, EDGE_HI, DARK, EDGE], Color(WELL, 0.95)), 4, [9, 6, 9, 6])
 	return _cache.tip
 
 
@@ -108,7 +108,7 @@ static func btn_box(state: String, px := 6) -> StyleBoxTexture:
 	if not _cache.has(key):
 		var tex: ImageTexture
 		match state:
-			"hover": tex = _btn_tex(Color("#3a2d20"), EDGE_HI, DARK)
+			"hover": tex = _btn_tex(Color(Palette.BUTTON_HI), EDGE_HI, DARK)
 			"pressed": tex = _btn_tex(PANEL3, DARK, EDGE_HI)
 			"disabled": tex = _btn_tex(PANEL2, EDGE_HI, DARK)
 			_: tex = _btn_tex(PANEL3, EDGE_HI, DARK)

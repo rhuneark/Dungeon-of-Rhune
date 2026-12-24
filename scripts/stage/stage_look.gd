@@ -8,9 +8,9 @@ const TABLETOP := 1
 const NAMES := ["Living Ink", "Haunted Tabletop"]
 
 const STYLES := [
-	{ # ink: moonlit violet stone; everything alive is a glowing brushstroke
-		"background": Color(0.008, 0.006, 0.02), "floor": Color("#4c4e62"), "stone": Color("#53556c"), "wood": Color("#5b4a5e"),
-		"accent": Color("#8b7cf6"), "sun": Color("#b9b4ff"), "sun_energy": 2.2, "sun_dir": Vector3(-0.75, -1.0, -0.25),
+	{ # ink: quiet moonlit slate; the living are dark ink with one clean lit edge
+		"background": Color.BLACK, "floor": Color("#5d5e63"), "stone": Color("#73747a"), "wood": Color("#6a5647"),
+		"accent": Color(Palette.RHUNE), "sun": Color("#c3cde0"), "sun_energy": 2.0, "sun_dir": Vector3(-0.75, -1.0, -0.25),
 		"hero_energy": 3.4, "hero_range": 9.5, "hero_shadow": true, "vignette": 0.75,
 		"tall": 3.1, "low": 0.45, "splat": 1.2, "fade": 0.035,
 	},

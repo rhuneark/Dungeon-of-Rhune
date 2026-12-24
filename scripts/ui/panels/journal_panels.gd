@@ -51,13 +51,13 @@ class CodexPanel extends UiPanel:
 		for u in Uniques.all():
 			var rec = codex.get("u:%s" % u.id)
 			var b := ItemBases.get_base(u.baseId)
-			var tint := Color.WHITE if rec != null else Color(0, 0, 0, 0.35)
+			var tint := Color.WHITE if rec != null else Color(0.55, 0.6, 0.75, 0.3)
 			var tip := func(c):
 				if rec != null:
 					var when := Time.get_date_string_from_unix_time(int(float(rec.get("at", 0)) / 1000.0))
-					UiTip.text(c, u.name, [b.name, "Best roll: %d%%" % roundi(float(rec.get("best", 0)) * 100), "Found %s" % when, u.get("flavor", "")], "#c9a46b")
+					UiTip.text(c, u.name, [b.name, "Best roll: %d%%" % roundi(float(rec.get("best", 0)) * 100), "Found %s" % when, u.get("flavor", "")], Palette.UNIQUE)
 				else:
-					UiTip.text(c, "???", ["A unique %s" % b.name, "Item level %d+" % int(u.qlvl)], "#c9a46b")
+					UiTip.text(c, "???", ["A unique %s" % b.name, "Item level %d+" % int(u.qlvl)], Palette.UNIQUE)
 			g.add_child(_tile(Vector2(56, 56), func(ci: Control): ItemIcon.draw_base_small(ci, b, ci.size / 2.0, tint), tip))
 		box.add_child(g)
 
@@ -77,7 +77,7 @@ class CodexPanel extends UiPanel:
 				var w := UiKit.F_BODY.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
 				ci.draw_string(UiKit.F_BODY, Vector2(roundf(ci.size.x / 2 - w / 2), 46), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, UiKit.RHUNE if has else UiKit.FAINT)
 			var tip := func(c):
-				UiTip.text(c, "%s Rhune" % r.name, [r.lore, "Weapon: " + ItemTooltip._join(r.effects.weapon), "Armor: " + ItemTooltip._join(r.effects.armor), "Shield: " + ItemTooltip._join(r.effects.shield)], "#ff9b3d")
+				UiTip.text(c, "%s Rhune" % r.name, [r.lore, "Weapon: " + ItemTooltip._join(r.effects.weapon), "Armor: " + ItemTooltip._join(r.effects.armor), "Shield: " + ItemTooltip._join(r.effects.shield)], Palette.RHUNE)
 			g.add_child(_tile(Vector2(84, 52), draw_fn, tip))
 		box.add_child(g)
 

@@ -19,14 +19,14 @@ const BG_HOVER := Color(0.25, 0.2, 0.4, 0.92)
 ## glow: ring/beam strength; light: light radius (0 = none); motes: specks
 ## drifting up the beam; border: label outline; halo: a sigil round the ring.
 const TIERS := {
-	"gold": {"color": "#f3c94a", "beam": 0, "ring": 5, "glow": 0.6, "light": 0, "energy": 0.0, "motes": 0, "border": false, "halo": false},
-	"crude": {"color": "#8d8d8d", "beam": 14, "ring": 7, "glow": 0.4, "light": 0, "energy": 0.0, "motes": 0, "border": false, "halo": false},
-	"normal": {"color": "#ece6d6", "beam": 22, "ring": 8, "glow": 0.5, "light": 0, "energy": 0.0, "motes": 0, "border": false, "halo": false},
-	"socketed": {"color": "#c8c8c8", "beam": 28, "ring": 8, "glow": 0.6, "light": 0, "energy": 0.0, "motes": 0, "border": false, "halo": false},
-	"magic": {"color": "#7896ff", "beam": 60, "ring": 9, "glow": 0.85, "light": 0, "energy": 0.0, "motes": 2, "border": false, "halo": false},
-	"rare": {"color": "#f3d34a", "beam": 100, "ring": 10, "glow": 0.95, "light": 44, "energy": 0.55, "motes": 4, "border": true, "halo": false},
-	"rhune": {"color": "#ff9b3d", "beam": 136, "ring": 11, "glow": 1.0, "light": 52, "energy": 0.75, "motes": 6, "border": true, "halo": true},
-	"unique": {"color": "#e8b45a", "beam": 184, "ring": 12, "glow": 1.0, "light": 60, "energy": 0.85, "motes": 9, "border": true, "halo": true},
+	"gold": {"color": Palette.GOLD, "beam": 0, "ring": 5, "glow": 0.6, "light": 0, "energy": 0.0, "motes": 0, "border": false, "halo": false},
+	"crude": {"color": Palette.CRUDE, "beam": 14, "ring": 7, "glow": 0.4, "light": 0, "energy": 0.0, "motes": 0, "border": false, "halo": false},
+	"normal": {"color": Palette.BONE, "beam": 22, "ring": 8, "glow": 0.5, "light": 0, "energy": 0.0, "motes": 0, "border": false, "halo": false},
+	"socketed": {"color": Palette.ASH, "beam": 28, "ring": 8, "glow": 0.6, "light": 0, "energy": 0.0, "motes": 0, "border": false, "halo": false},
+	"magic": {"color": Palette.MAGIC, "beam": 60, "ring": 9, "glow": 0.85, "light": 0, "energy": 0.0, "motes": 2, "border": false, "halo": false},
+	"rare": {"color": Palette.RARE, "beam": 100, "ring": 10, "glow": 0.95, "light": 44, "energy": 0.55, "motes": 4, "border": true, "halo": false},
+	"rhune": {"color": Palette.RHUNE, "beam": 136, "ring": 11, "glow": 1.0, "light": 52, "energy": 0.75, "motes": 6, "border": true, "halo": true},
+	"unique": {"color": Palette.UNIQUE, "beam": 184, "ring": 12, "glow": 1.0, "light": 60, "energy": 0.85, "motes": 9, "border": true, "halo": true},
 }
 
 var nav: ZoneNav
@@ -59,7 +59,7 @@ static func tier_of(drop: Dictionary) -> String:
 
 func _label_for(drop: Dictionary) -> Array:
 	if drop.kind == "gold":
-		return ["%d Gold" % int(drop.amount), Color("#f3d34a")]
+		return ["%d Gold" % int(drop.amount), Color(Palette.GOLD)]
 	return [ItemText.item_name(drop.item), Color(ItemText.item_color(drop.item))]
 
 

@@ -86,10 +86,11 @@ static func _wall_height(g: Array, x: int, y: int, st: Dictionary, rng: RandomNu
 			if _k(g, x + o.x, y + o.y) == ArenaBuilder.FLOOR:
 				hides = true
 	if hides:
-		return float(st.low) * (1.0 if tabletop else rng.randf_range(0.55, 1.5))
+		return float(st.low)
 	if tabletop:
 		return float(st.tall) + (0.32 if (x + y) % 2 == 0 else 0.0) # crenellations
-	return float(st.tall) * (rng.randf_range(0.86, 1.08) if rng.randf() < 0.82 else rng.randf_range(0.5, 0.8))
+	# Ink: long level runs with a clean step now and then, not rubble.
+	return float(st.tall) * [1.0, 1.0, 0.88, 1.0, 0.94][absi((x / 4) * 3 + (y / 4) * 7) % 5]
 
 
 static func _wall(s: Sculpt, g: Array, heights: Dictionary, x: int, y: int, st: Dictionary, rng: RandomNumberGenerator, tabletop: bool) -> void:
@@ -111,7 +112,7 @@ static func _wall(s: Sculpt, g: Array, heights: Dictionary, x: int, y: int, st: 
 	if h > 1.4 and _k(g, x + 1, y) == ArenaBuilder.FLOOR and y % 6 == 1:
 		s.box(Vector3(x + 1.02, 0, y + 0.5), Vector3(0.42, h * 0.94, 0.62), col, 0.86)
 		s.box(Vector3(x + 1.04, 0, y + 0.5), Vector3(0.6, 0.4, 0.8), col, 0.88)
-	if not tabletop and h < 1.2 and rng.randf() < 0.3: # loose blocks on the broken lip
+	if not tabletop and h < 1.2 and rng.randf() < 0.07: # loose blocks on the broken lip
 		s.turn(Basis(Vector3.UP, rng.randf() * TAU), Vector3(x + rng.randf_range(0.25, 0.75), h, y + rng.randf_range(0.25, 0.75)))
 		s.box(Vector3.ZERO, Vector3(rng.randf_range(0.2, 0.5), rng.randf_range(0.12, 0.4), rng.randf_range(0.2, 0.45)), col, 0.85)
 		s.reset()

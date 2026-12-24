@@ -84,7 +84,7 @@ static func register_find(item: Dictionary) -> void:
 static func pick_up(item: Dictionary) -> bool:
 	var hero := Game.hero()
 	if not Grid.auto_place(grid_of("inv"), item):
-		Game.float_text("I have no room.", "#e8e4d8")
+		Game.float_text("I have no room.", Palette.BONE)
 		return false
 	register_find(item)
 	Game.commit()
@@ -249,10 +249,10 @@ static func belt_used(belt: Dictionary) -> int:
 static func insert_charm(charm: Dictionary) -> bool:
 	var belt: Dictionary = Game.hero().equipped.get("waist", {})
 	if belt.is_empty():
-		Game.float_text("I need a belt to hang that on.", "#e8e4d8")
+		Game.float_text("I need a belt to hang that on.", Palette.BONE)
 		return false
 	if belt_used(belt) + charm_size(charm) > belt_capacity(belt):
-		Game.float_text("My belt is full.", "#e8e4d8")
+		Game.float_text("My belt is full.", Palette.BONE)
 		return false
 	charm.erase("x")
 	charm.erase("y")
@@ -320,16 +320,16 @@ static func click_equip(slot: String) -> void:
 		Game.commit()
 		return
 	if not slot_fits(held, slot):
-		Game.float_text("I can't use that there.", "#e8e4d8")
+		Game.float_text("I can't use that there.", Palette.BONE)
 		return
 	var base := ItemBases.get_base(held.baseId)
 	if slot == "offhand" and hero.equipped.has("weapon") and ItemBases.get_base(hero.equipped.weapon.baseId).twoHanded:
-		Game.float_text("Both hands are busy.", "#e8e4d8")
+		Game.float_text("Both hands are busy.", Palette.BONE)
 		return
 	if slot == "weapon" and base.twoHanded and hero.equipped.has("offhand"):
 		# Move the off-hand to the bag first; refuse if it won't fit.
 		if not Grid.auto_place(grid_of("inv"), hero.equipped.offhand):
-			Game.float_text("No room for my off-hand.", "#e8e4d8")
+			Game.float_text("No room for my off-hand.", Palette.BONE)
 			return
 		hero.equipped.erase("offhand")
 	held.erase("x")

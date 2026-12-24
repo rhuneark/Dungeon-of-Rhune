@@ -98,6 +98,11 @@ Ships on **Steam** (Godot desktop exports + optional GodotSteam GDExtension) and
   at 10 (body/captions) and 20 (titles); the gothic Jacquarda is for the logo only (36)
   (`UiKit.STYLES`). Keep text bright on dark panels (PARCH/DIM). UI layouts must fit ~800×450
   UI px (min 690×430). No ✓ ★ → glyphs in the fonts; use ASCII.
+- **Colour**: every colour the UI, loot and toasts use is a constant in `scripts/content/palette.gd`
+  (60% ink, 30% bone, 10% ember; each strong hue means one thing: gold = yours/active/money, red =
+  danger/life, teal = rhunes; tiers magic blue, rare yellow, unique orange, rhune teal). Never write
+  a new hex in UI code. The Ink look follows it: quiet slate stone, dark monsters with one lit edge,
+  script only near the hero. Item icons are graded to it by `tools/art/grade.py` (pack.py runs it).
 - **Textures**: get them through `Art` (cached). A texture first loaded inside `_draw()` renders
   white, which is why main.gd warms them all at boot.
 - **Game → UI**: `Game.commit()` emits `changed` (panels rebuild); `Game.set_ui({...})` emits
@@ -136,7 +141,7 @@ Ships on **Steam** (Godot desktop exports + optional GodotSteam GDExtension) and
   `tools/godot/stage_shots.gd <out_dir> [0|1] [room]` (posed fight, loot, near wall) and
   `room_shots.gd <out_dir> [types] [0|1]`. The user's picks: Living Ink and Haunted Tabletop.
 - **New item icon / UI art** → prompt in `tools/art/spec.py`, `gen.py` (`--only x --variants 3`), then
-  `pack.py`. The packed world sprites (props, chars, tiles) are leftovers of the pixel-art look;
+  `pack.py` (which colour-grades icons). The packed world sprites (props, chars, tiles) are leftovers of the pixel-art look;
   Prop still reads their size, the menus still use some.
 - **Loot tuning** → `scripts/content/treasure_classes.gd` (TCs + `QUALITY_TUNING`), affix tiers
   and weights in `affixes.gd`; check with the Loot Lab (`` ` ``).

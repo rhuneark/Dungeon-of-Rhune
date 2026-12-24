@@ -71,7 +71,7 @@ func setup(z: Zone, runtime: ZoneRuntime, e: Dictionary, n: Dictionary) -> void:
 	rt.overlay.add_child(_bars)
 	rt.overlay.move_child(_bars, 0)
 	_title()
-	Game.toast("%s%s" % [room.name, " — something waits here" if is_boss else ""], "#d9b26a")
+	Game.toast("%s%s" % [room.name, " — something waits here" if is_boss else ""], Palette.GOLD)
 	if calm:
 		_cleared.call_deferred()
 
@@ -191,7 +191,7 @@ func _start_wave(i: int) -> void:
 			_spawn(_pick_kind(), spawns[k % spawns.size()], false)
 		to_spawn = 0
 	elif i > 0:
-		Game.toast("Wave %d" % (i + 1), "#e06a5a")
+		Game.toast("Wave %d" % (i + 1), Palette.DANGER)
 	_title()
 
 
@@ -229,7 +229,7 @@ func _spawn(kind: String, at: Vector2, champion: bool) -> void:
 	mobs.append(m)
 	if m.boss:
 		boss = m
-		Game.toast("The %s stirs." % def.name, "#d9b26a")
+		Game.toast("The %s stirs." % def.name, Palette.GOLD)
 
 
 ## Keep monsters from stacking into one blob.
@@ -350,7 +350,7 @@ func _kill(m: Mob, sh: Dictionary) -> void:
 		Game.spawn_drops(drops, m.position)
 	if m.boss:
 		Game.save.stats.wardens = int(Game.save.stats.get("wardens", 0)) + 1
-		Game.toast("The %s falls. Its hourglass cracks." % m.def.name, "#d9b26a")
+		Game.toast("The %s falls. Its hourglass cracks." % m.def.name, Palette.GOLD)
 	_dirty = true
 
 
@@ -364,7 +364,7 @@ func hit_player(raw: float, type: String, attacker: Mob) -> void:
 	var dmg := raw
 	if type == "phys":
 		if float(sh.block) > 0 and rng.randf() * 100.0 < float(sh.block):
-			rt.fx.float_text("Block", Color("#c9c9c9"), rt.player.pos, 1.6)
+			rt.fx.float_text("Block", Color(Palette.ASH), rt.player.pos, 1.6)
 			return
 		var armor := float(sh.armor)
 		var dr := armor / (armor + 30.0 + 12.0 * level)
@@ -381,8 +381,8 @@ func hit_player(raw: float, type: String, attacker: Mob) -> void:
 	dmg = maxf(1.0, dmg - float(sh.raw.get("dmgReduce", 0)))
 	hero.life = float(hero.life) - dmg
 	rt.flash_hurt()
-	rt.fx.number(rt.player.pos, 1.7, dmg, false, Color("#ff6a5a"))
-	rt.stage.splat(rt.player.pos, 0.22, Color("#c21c2c"))
+	rt.fx.number(rt.player.pos, 1.7, dmg, false, Color(Palette.DANGER))
+	rt.stage.splat(rt.player.pos, 0.22, Color(Palette.BLOOD))
 	var thorns := float(sh.raw.get("thorns", 0))
 	if thorns > 0 and attacker != null and is_instance_valid(attacker) and not attacker.dead and attacker.def.kind == "melee":
 		attacker.take(thorns)
@@ -414,13 +414,13 @@ func _cleared() -> void:
 	_title()
 	var got := Game.room_cleared()
 	if is_boss:
-		Game.toast("The vault is yours. Take the hoard, then leave by the door.", "#d9b26a")
+		Game.toast("The vault is yours. Take the hoard, then leave by the door.", Palette.GOLD)
 	elif calm:
 		Game.hero().life = Game.sheet().life
 		Game.reset_flask()
 		Game.toast("The Sanctuary's water closes your wounds.", "#6fd6ff")
 	else:
-		Game.toast("%s cleared!" % String(room.name), "#6fbf5a")
+		Game.toast("%s cleared!" % String(room.name), Palette.GOOD)
 	var center: Vector2 = zone.get_meta("center")
 	if not calm:
 		chest = Prop.new()
@@ -480,7 +480,7 @@ func open_chest() -> void:
 
 func take_exit() -> void:
 	if state == "fight" or state == "intro":
-		Game.float_text("Sealed until the room is empty.", "#e8e4d8")
+		Game.float_text("Sealed until the room is empty.", Palette.BONE)
 		return
 	if exp.get("done", false):
 		Game.finish_expedition()
@@ -528,7 +528,7 @@ func _move_shots(delta: float) -> void:
 				hit_player(float(s.dmg), s.type, null)
 		if done:
 			if s.owner == "player" or s.kind == "mob_fire":
-				var c: Color = Color("#e8dcc0") if s.kind == "arrow" else Stage.SHOT_COLORS.get(s.kind, Color("#ffb35a"))
+				var c: Color = Color(Palette.BONE) if s.kind == "arrow" else Stage.SHOT_COLORS.get(s.kind, Color("#ffb35a"))
 				rt.stage.burst(s.pos, 0.75, c, 7, Vector2.ZERO, 2.6)
 				if s.kind != "arrow":
 					rt.stage.flash(s.pos, c, 2.2)
@@ -552,7 +552,7 @@ class Bars extends Node2D:
 			var at := (stage.screen(m.position, m.height() / 32.0 + 0.22) / View.ui_scale).round()
 			var r := Rect2(at - Vector2(w / 2.0, 3), Vector2(w, 3))
 			draw_rect(r.grow(1.0), Color(0, 0, 0, 0.8))
-			draw_rect(Rect2(r.position, Vector2(roundf(w * clampf(m.life / m.max_life, 0.0, 1.0)), 3.0)), Color("#e8483a") if not m.champion else Color("#6f8cff"))
+			draw_rect(Rect2(r.position, Vector2(roundf(w * clampf(m.life / m.max_life, 0.0, 1.0)), 3.0)), Color(Palette.DANGER) if not m.champion else Color(Palette.MAGIC))
 
 
 ## A monster: walks, winds up, hits, dies. This node is only its place on the
@@ -610,7 +610,7 @@ class Mob extends Node2D:
 		return ("Champion " if champion else "") + String(def.name)
 
 	func title_color() -> String:
-		return "#d9b26a" if boss else ("#7896ff" if champion else "#e8dcc0")
+		return Palette.GOLD if boss else (Palette.MAGIC if champion else Palette.BONE)
 
 	func subtitle() -> String:
 		return "Level %d" % arena.level if not boss else "Warden of the vault · Level %d" % arena.level

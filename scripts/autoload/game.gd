@@ -130,16 +130,16 @@ func drink_flask() -> void:
 	var h := hero()
 	var sh := sheet()
 	if flask_fraction() < 1.0:
-		float_text("Not ready.", "#c68cff")
+		float_text("Not ready.", Palette.FLASK)
 		return
 	if float(h.life) >= float(sh.life):
-		float_text("I'm fine.", "#e8e4d8")
+		float_text("I'm fine.", Palette.BONE)
 		return
 	var heal: int = sh.flask.heal
 	h.life = minf(float(sh.life), float(h.life) + heal)
 	_flask_from = clock
 	_flask_ready = clock + float(sh.flask.cooldown)
-	float_text("+%d" % heal, "#c68cff")
+	float_text("+%d" % heal, Palette.FLASK)
 
 
 func reset_flask() -> void:
@@ -160,11 +160,11 @@ func expedition() -> Dictionary:
 func start_expedition(tier: int) -> String:
 	var err := Expedition.start(hero(), tier)
 	if err != "":
-		float_text(err, "#e8e4d8")
+		float_text(err, Palette.BONE)
 		return err
 	commit()
 	set_ui({"overlay": "map", "dialog": {}, "left": "", "service_npc": ""})
-	toast("Expedition charted: Tier %d. Pick your first room." % tier, "#d9b26a")
+	toast("Expedition charted: Tier %d. Pick your first room." % tier, Palette.GOLD)
 	return ""
 
 
@@ -175,7 +175,7 @@ func enter_room(id: String) -> String:
 		return "No expedition."
 	var err := Expedition.enter(e, id)
 	if err != "":
-		float_text(err, "#e8e4d8")
+		float_text(err, Palette.BONE)
 		return err
 	commit()
 	set_ui({"location": "room", "room": id, "dead": false, "dialog": {}, "left": "", "overlay": "", "service_npc": ""})
@@ -196,9 +196,9 @@ func room_cleared() -> Dictionary:
 	if String(got.get("lifted", "")) != "":
 		toast("The Sanctuary lifts %s." % Expeditions.AFFLICTIONS[got.lifted].name, "#6fd6ff")
 	elif r.boon != "" and r.boon != "respite":
-		toast("%s%s" % [Expeditions.BOONS[r.boon].name, " x2" if int(n.stacks) > 1 else ""], "#6fbf5a")
+		toast("%s%s" % [Expeditions.BOONS[r.boon].name, " x2" if int(n.stacks) > 1 else ""], Palette.GOOD)
 	for a in n.afflictions:
-		toast("Affliction: %s" % Expeditions.AFFLICTIONS[a].name, "#e06a5a")
+		toast("Affliction: %s" % Expeditions.AFFLICTIONS[a].name, Palette.DANGER)
 	commit()
 	return got
 

@@ -2,7 +2,7 @@ extends Node
 ## A posed fight in one room, for judging the look: every monster kind, a few
 ## kills, projectiles, loot of every tier. Shoots the fight, then the loot, then
 ## the near wall (does the camera see past it?). Run via run.gd:
-##   ... -- res://tools/godot/stage_shots.gd <out_dir> [look: 0 ink, 1 tabletop] [room type]
+##   ... -- res://tools/godot/stage_shots.gd <out_dir> [look: 0 32-Bit, 1 Horde] [room type]
 
 var frame := 0
 var out := "/tmp"

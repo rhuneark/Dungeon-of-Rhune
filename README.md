@@ -54,7 +54,7 @@ Shipping on Steam (App ID, GodotSteam, exports, SteamPipe, Cloud, achievements, 
 | Right-click item | equip (rings fill all four fingers); slot a charm into your belt; sell when a shop is open; move to/from stash or crucible |
 | Esc / Space | close panels (Esc with nothing open → menu) |
 | `` ` `` (backtick) | **Loot Lab** dev tool: roll any treasure class, simulate 5,000 drops, cheats (debug builds, `--dev-tools`, `RHUNE_DEVTOOLS=1`, `?dev` on the web) |
-| F1 / F2 | look: Living Ink / Haunted Tabletop (also in Options) |
+| F1 / F2 | look: 32-Bit / Horde (also in Options) |
 | F11 / Alt+Enter | fullscreen |
 
 All keys are input actions (Project Settings → Input Map), so rebinding is a settings change.
@@ -155,10 +155,13 @@ Brannoc (crucible, sockets), Pell (trade), "Lucky" Odo (sealed goods = gambling)
 fight and break off low in front of it, everything casts shadows, and anything between you and
 the camera dissolves. There are two looks, switchable at any time, even mid-fight:
 
-- **Living Ink** (F1): quiet slate over a black drop, warmed by firelight. Creatures are dark ink
-  with one lit edge that collapse into puddles; dormant script on the floor wakes at your feet.
-- **Haunted Tabletop** (F2): the room is a board on a candlelit table. Carved pieces hop on round
-  bases, are set down by an invisible hand, and topple when they die.
+- **32-Bit** (F1): torchlit and filthy. The scene is drawn at about 300 lines, true isometric, dithered
+  onto a few dozen hand-picked colours; figures move like pre-rendered sprites (12 poses a second,
+  16 directions).
+- **Horde** (F2): full resolution, chunky outlined figures on cool violet stone, loud effects.
+
+Figures, weapons and most of the furniture are artist-made CC0 models (KayKit, Quaternius); see
+`assets/models/CREDITS.md`.
 
 In both, the floor remembers: every hit and kill stains it for the rest of the fight. Your build
 shows: the weapon you equip is in your hands, the element your gear deals most colours the light

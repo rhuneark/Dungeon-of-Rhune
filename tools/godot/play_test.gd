@@ -95,11 +95,11 @@ func _ready() -> void:
 				target_mob = m
 				_click(_on(m.position, m.height() / 64.0))],
 		[765, func(): _key(KEY_F2)],
-		[769, func(): _check("F2 swaps to the tabletop mid-fight", View.look == 1 and rt.stage.look == 1 and is_instance_valid(rt.player_view))],
+		[769, func(): _check("F2 swaps to Horde mid-fight", View.look == 1 and rt.stage.look == 1 and is_instance_valid(rt.player_view))],
 		[770, func(): _check("clicking a monster targets it", rt.player.target == target_mob)],
 		[980, func(): _check("the hero hits it", target_mob == null or not is_instance_valid(target_mob) or target_mob.dead or target_mob.life < target_mob.max_life, str(target_mob.life if is_instance_valid(target_mob) else -1))],
 		[981, func(): _key(KEY_F1)],
-		[985, func(): _check("F1 swaps back to ink", View.look == 0 and rt.stage.look == 0)],
+		[985, func(): _check("F1 swaps back to 32-Bit", View.look == 0 and rt.stage.look == 0)],
 		[986, func(): _key(KEY_T)],
 		[1030, func():
 			_check("T returns to the Refuge", game.ui.location == "refuge" and Arena.current == null and float(game.hero().life) == float(game.sheet().life))

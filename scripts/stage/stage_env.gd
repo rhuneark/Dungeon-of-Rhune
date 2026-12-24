@@ -8,6 +8,7 @@ const CHUNK := 7 # tiles; keeps each mesh under the 8-lights-per-mesh limit
 
 static func build(stage: Stage, zone: Zone) -> void:
 	var g: Array = zone.get_meta("grid")
+	var horde := stage.look == StageLook.HORDE
 	var tabletop := stage.look == StageLook.TABLETOP
 	var st := StageLook.style(stage.look)
 	var rng := RandomNumberGenerator.new()
@@ -26,9 +27,20 @@ static func build(stage: Stage, zone: Zone) -> void:
 			for y in range(cy, mini(H, cy + CHUNK)):
 				for x in range(cx, mini(W, cx + CHUNK)):
 					if g[y][x] == ArenaBuilder.FLOOR:
+						if horde: # flagstones, two squares wide
+							if (x % 2 == 0 and y % 2 == 0) or _k(g, x - x % 2, y - y % 2) != ArenaBuilder.FLOOR:
+								var one := _k(g, x - x % 2, y - y % 2) != ArenaBuilder.FLOOR
+								var tile: String = ["kit_tile_brick_b_large", "kit_tile_brick_b_large", "kit_tile_brick_b_large", "kit_tile_brick_b_large_cracked_a", "kit_tile_brick_b_large_cracked_a", "kit_tile_brick_b_large_cracked_b", "kit_tile_brick_a_large"][rng.randi() % 7] if not one else "kit_tile_brick_b_large"
+								var b: AABB = Cast.bake("room/" + tile).box
+								var w := 1.0 if one else 2.0
+								fl.model(tile, Vector3(x + w / 2.0, -0.3, y + w / 2.0), Vector3(w / b.size.x, 0.3 / b.size.y, w / b.size.z), (rng.randi() % 4) * PI / 2.0, Color.WHITE, false)
+							continue
 						fl.quad(Vector3(x, 0, y), Vector3(x + 1, 0, y), Vector3(x + 1, 0, y + 1), Vector3(x, 0, y + 1), st.floor)
 					elif g[y][x] == ArenaBuilder.WALL:
-						_wall(wl, g, heights, x, y, st, rng, tabletop)
+						if horde:
+							RoomKit.wall(wl, heights, x, y, float(st.low), _k(g, x, y + 1) == ArenaBuilder.FLOOR, _k(g, x + 1, y) == ArenaBuilder.FLOOR)
+						else:
+							_wall(wl, g, heights, x, y, st, rng, tabletop)
 			stage.add_mesh(fl, false)
 			stage.add_mesh(wl, true)
 			for y in range(cy, mini(H, cy + CHUNK)):
@@ -61,6 +73,12 @@ static func _monument(stage: Stage, x: int, y: int, st: Dictionary, rng: RandomN
 	var s := Sculpt.new(Sculpt.STONE)
 	var c := Vector3(x + 0.5, float(st.low), y + 0.5)
 	s.box(c - Vector3(0, 0.1, 0), Vector3(2.3, 0.35, 2.3), st.stone, 0.9)
+	if StageLook.modelled(stage.look):
+		for i in 4:
+			var at := c + Vector3(0.62 if i % 2 else -0.62, 0.2, 0.62 if i > 1 else -0.62)
+			s.fit("kit_pillar" if i == 0 else "kit_pillar_broken", at, [2.7, 1.7, 1.9, 1.2][i], i * PI / 2.0, Color.WHITE, true)
+		stage.add_mesh(s, true)
+		return
 	for i in 4:
 		var at := c + Vector3(0.62 if i % 2 else -0.62, 0.2, 0.62 if i > 1 else -0.62)
 		var h: float = [2.6, 1.7, 1.5, 0.7][i] * rng.randf_range(0.8, 1.1)

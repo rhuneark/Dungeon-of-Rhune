@@ -52,13 +52,17 @@ Ships on **Steam** (Godot desktop exports + optional GodotSteam GDExtension) and
   Zone; 32 world px = 1 unit, floor (x, y) → (x/32, h, y/32); isometric perspective camera,
   key light + the hero's light, props, projectiles, bursts, flashes, `screen()`/`ground()`/
   `body_hit()`/`prop_rect()` for labels and picking; a shader cut-out opens whatever hides the
-  hero), `stage_look.gd` (the two looks and their numbers: INK 0, TABLETOP 1; the build's light
-  colour and boon motes), `stage_env.gd` (walls tall at the back, low in front; abyss / table),
+  hero), `stage_look.gd` (the looks and their numbers: GRIT 0 "32-Bit" F1, HORDE 1 F2, and the
+  retired code-sculpted INK 2, TABLETOP 3, kept until the user picks; the build's light colour and
+  boon motes), `cast.gd` (GRIT/HORDE: which artist-made model, gear and clips each kind uses;
+  loading and baking), `model_view.gd` (poses them; attack clips are scrubbed by the game's swing
+  and wind-up; GRIT = 12 poses/s, 16 directions), `room_kit.gd` (props and Horde masonry from models), `stage_env.gd` (walls tall at the back, low in front; abyss / table),
   `stage_props.gd` (one sculpt per Prop art id, with its flames and light), `figures.gd` (hero,
   townsfolk, monsters by `Monsters` id) + `actor_view.gd` (posing, spawn, death), `sculpt.gd`
   (mesh kit: lathe, limb, ball, box; vertex alpha = own glow, UV.x = material kind),
-  `paint_map.gd` (floor stains, a SubViewport). Surfaces: `assets/shaders/lit.gdshader` (STYLE
-  swapped in by `StageLook.shader`), `glow.gdshader` (additive light shapes). `View.look_changed` →
+  `paint_map.gd` (floor stains, a SubViewport). Surfaces: `handmade.gdshader` (GRIT/HORDE), `outline.gdshader`,
+  `grit_screen.gdshader` (GRIT: ~300 lines, dithered onto `art/surface/grit_lut.png`),
+  `lit.gdshader` (INK/TABLETOP) (STYLE swapped in by `StageLook.shader`), `glow.gdshader` (additive light shapes). `View.look_changed` →
   `ZoneRuntime._relook()` rebuilds the stage mid-fight.
 - **scripts/world/arena_builder.gd** builds the Refuge and every room's PLAN as a Zone at runtime:
   an axis-aligned shape (refuge / hall with bays / cross / court with stone islands; never
@@ -83,6 +87,8 @@ Ships on **Steam** (Godot desktop exports + optional GodotSteam GDExtension) and
   `playing_ui.gd` (panel slots, the full overlay (`Game.ui.overlay` = "map" → `panels/
   map_panel.gd`), hotkeys incl. M map, T refuge), `hud.gd`, `main_menu.gd`, `grid_view.gd`,
   `item_icon.gd`, `ui_tip.gd` + `item_tooltip.gd`, `panels/`.
+- **assets/models/**: CC0 models and clips (KayKit, Quaternius; `CREDITS.md` there: record source and
+  licence of anything added). Godot can't read quantized .glb: run `tools/models/unpack_glb.py` first.
 - **assets/**: `art/` (packed by tools/art/pack.py + art_meta.json; `art/glow/` = each prop's
   light-emitting pixels, `glow` clusters in art_meta), `fonts/` (re-gridded pixel fonts, see its
   README), icon.
@@ -136,10 +142,11 @@ Ships on **Steam** (Godot desktop exports + optional GodotSteam GDExtension) and
 - **New room type** → an entry in `Expeditions.ROOMS` (+ its boon in BOONS); dressing comes from
   its `wall`/`props`/`color`. New afflictions/synergies/dreads are data there too. Re-run
   `tools/godot/room_shots.gd` to look at it; run the campaign bot to check balance.
-- **New look for a thing in the world** → sculpt it in code: a prop in `StageProps.build` (by art id),
-  a monster in `Figures._build` (by its Monsters id) + `COLORS`. No image files. Check BOTH looks:
+- **New look for a thing in the world** → use an artist-made CC0 model (the user rejected
+  code-sculpted figures: "looks like AI in a bad way"): a monster in `Cast.KINDS` (by its Monsters id),
+  a prop in `RoomKit.prop` (by art id; falls back to the sculpts in `StageProps`). Check BOTH looks:
   `tools/godot/stage_shots.gd <out_dir> [0|1] [room]` (posed fight, loot, near wall) and
-  `room_shots.gd <out_dir> [types] [0|1]`. The user's picks: Living Ink and Haunted Tabletop.
+  `room_shots.gd <out_dir> [types] [0|1]`. The user is choosing between 32-Bit and Horde.
 - **New item icon / UI art** → prompt in `tools/art/spec.py`, `gen.py` (`--only x --variants 3`), then
   `pack.py` (which colour-grades icons). The packed world sprites (props, chars, tiles) are leftovers of the pixel-art look;
   Prop still reads their size, the menus still use some.

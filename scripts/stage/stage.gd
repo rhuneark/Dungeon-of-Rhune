@@ -12,7 +12,7 @@ const PITCH := deg_to_rad(52.0)
 const YAW := deg_to_rad(45.0)
 const CANDLE := Vector3(-4.5, 13.0, 21.0) # off the board's left edge, as the camera sees it
 
-var look := StageLook.INK
+var look := StageLook.GRIT
 var style: Dictionary
 var solid: ShaderMaterial # everything that isn't an actor
 var paint: PaintMap
@@ -20,6 +20,10 @@ var camera: Camera3D
 var essence := StageLook.PLAIN
 ## Tools: >1 pulls the camera back.
 var pull := 1.0
+
+var pitch := PITCH
+var _px := 1.0 # device pixels per drawn pixel
+var _screen: ShaderMaterial
 
 var _focus := Vector3.ZERO
 var _want := Vector2.ZERO
@@ -58,9 +62,14 @@ func setup(zone: Zone, which: int) -> void:
 	solid.set_shader_parameter("map_size", Vector2(tiles))
 	solid.set_shader_parameter("paint", paint.get_texture())
 	solid.set_shader_parameter("accent", style.accent)
+	if StageLook.modelled(look):
+		StageLook.surfaces(solid)
 
 	camera = Camera3D.new()
 	camera.fov = FOV
+	if look == StageLook.GRIT: # true isometric, like the pre-rendered games
+		camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+		pitch = deg_to_rad(42.0)
 	camera.near = 1.0
 	camera.far = 140.0
 	var env := Environment.new()
@@ -122,6 +131,7 @@ func setup(zone: Zone, which: int) -> void:
 
 func _exit_tree() -> void:
 	get_viewport().scaling_3d_scale = 1.0
+	get_viewport().scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
 
 
 func _apply_quality() -> void:
@@ -131,6 +141,14 @@ func _apply_quality() -> void:
 	vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
 	vp.scaling_3d_scale = View.render_scale()
 	vp.msaa_3d = Viewport.MSAA_4X if View.quality() >= 2 else (Viewport.MSAA_2X if View.quality() == 1 else Viewport.MSAA_DISABLED)
+	_px = 1.0
+	if look == StageLook.GRIT: # ~300 lines, one drawn pixel = a whole number of screen pixels
+		_px = maxf(1.0, roundf(View.device_size.y / 300.0))
+		vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_NEAREST
+		vp.scaling_3d_scale = 1.0 / _px
+		vp.msaa_3d = Viewport.MSAA_DISABLED
+		if _screen:
+			_screen.set_shader_parameter("px", _px)
 	_key.shadow_enabled = View.quality() > 0
 	_hero_light.shadow_enabled = style.hero_shadow and View.quality() > 0
 
@@ -140,6 +158,8 @@ func actor_material() -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = StageLook.shader(look)
 	m.set_shader_parameter("essence", essence)
+	if StageLook.modelled(look):
+		StageLook.surfaces(m)
 	return m
 
 
@@ -243,7 +263,7 @@ func highlight_prop(p: Prop, on: bool) -> void:
 
 
 func make_actor(kind: String, weapon := "", offhand := "", size := 1.0, tint := Color.WHITE) -> ActorView:
-	var a := ActorView.new()
+	var a: ActorView = ModelView.new() if StageLook.modelled(look) else ActorView.new()
 	add_child(a)
 	a.setup(self, kind, weapon, offhand, size, tint)
 	return a
@@ -311,13 +331,20 @@ func _place_camera() -> void:
 	# As tall a slice of the world as the zoom setting asks for.
 	var view_h := View.device_size.y / float(View.world_zoom) / PX * 0.84 * pull
 	var dist := view_h * 0.5 / tan(deg_to_rad(FOV * 0.5))
-	var back := Vector3(sin(YAW) * cos(PITCH), sin(PITCH), cos(YAW) * cos(PITCH))
+	var back := Vector3(sin(YAW) * cos(pitch), sin(pitch), cos(YAW) * cos(pitch))
 	var right := Vector3(cos(YAW), 0, -sin(YAW))
 	var at := _focus + Vector3(0, 0.6, 0) + right * (_shift / PX)
 	if _shake > 0.0:
 		at += (right * sin(_t * 71.0) + Vector3.UP * sin(_t * 93.0)) * _shake * 0.12
-	camera.position = at + back * dist
 	camera.basis = Basis.looking_at(-back, Vector3.UP)
+	if look == StageLook.GRIT:
+		camera.size = view_h
+		dist = 40.0
+		# Move in whole drawn pixels, or the picture crawls.
+		var cell := view_h * _px / View.device_size.y
+		var up := camera.basis.y
+		at += right * (snappedf(at.dot(right), cell) - at.dot(right)) + up * (snappedf(at.dot(up), cell) - at.dot(up))
+	camera.position = at + back * dist
 
 
 func shake(amount: float) -> void:
@@ -341,7 +368,7 @@ func burst(at: Vector2, h: float, color: Color, amount: int, dir := Vector2.ZERO
 	var p := CPUParticles3D.new()
 	p.position = to_3d(at, h)
 	p.one_shot = true
-	p.amount = amount
+	p.amount = amount * (3 if look == StageLook.HORDE else 1)
 	p.lifetime = 0.7
 	p.explosiveness = 0.95
 	p.direction = Vector3(dir.x, 0.9, dir.y).normalized()
@@ -355,7 +382,7 @@ func burst(at: Vector2, h: float, color: Color, amount: int, dir := Vector2.ZERO
 	c.add_point(Vector2(0, 1))
 	c.add_point(Vector2(1, 0))
 	p.scale_amount_curve = c
-	var m: PrimitiveMesh = BoxMesh.new() if look == StageLook.TABLETOP else SphereMesh.new()
+	var m: PrimitiveMesh = BoxMesh.new() if look != StageLook.INK else SphereMesh.new()
 	if m is BoxMesh:
 		m.size = Vector3(0.09, 0.05, 0.07)
 	else:
@@ -379,6 +406,8 @@ func slash(at: Vector2, dir: Vector2) -> void:
 	var a := SlashArc.new()
 	a.position = to_3d(at, 0.75)
 	a.rotation.y = atan2(dir.x, dir.y)
+	if look == StageLook.HORDE:
+		a.scale = Vector3.ONE * 1.5
 	a.color = essence if essence != StageLook.PLAIN else Color("#fff2d6")
 	add_child(a)
 
@@ -475,7 +504,7 @@ func _process(delta: float) -> void:
 	_focus = _focus.lerp(to_3d(_want), 1.0 - exp(-11.0 * delta))
 	_shake = maxf(0.0, _shake - delta * 5.0)
 	_place_camera()
-	_hero_light.position = _hero + Vector3(0, 2.3, 0) + Vector3(0.5, 0, 0.5)
+	_hero_light.position = _hero + (Vector3(1.0, 3.2, 1.6) if StageLook.modelled(look) else Vector3(0.5, 2.3, 0.5))
 	for f in _flicker:
 		f[2] += delta
 		f[0].light_energy = f[1] * (0.9 + 0.07 * sin(f[2] * 7.3) + 0.05 * sin(f[2] * 13.1 + 1.7))
@@ -487,7 +516,7 @@ func _process(delta: float) -> void:
 		_motes[i].position = _hero + Vector3(cos(a) * 0.62, 0.95 + sin(_t * 2.3 + i * 2.0) * 0.16, sin(a) * 0.62)
 	solid.set_shader_parameter("hero", _hero)
 	var mid := _hero + Vector3(0, 0.8, 0)
-	var k := View.render_scale()
+	var k := get_viewport().scaling_3d_scale
 	var s: Vector2 = camera.unproject_position(mid) * k
 	var up: Vector2 = camera.unproject_position(mid + Vector3(0, 1.0, 0)) * k
 	solid.set_shader_parameter("cut", Vector4(s.x, s.y, -(camera.global_transform.affine_inverse() * mid).z, s.distance_to(up) * 2.4))
@@ -503,6 +532,10 @@ func _add_vignette() -> void:
 	sh.code = "shader_type canvas_item;\nuniform float strength = 0.6;\nvoid fragment() {\n\tvec2 d = (UV - 0.5) * vec2(1.0, 1.1);\n\tCOLOR = vec4(0.008, 0.006, 0.014, smoothstep(0.3, 0.8, length(d)) * strength);\n}\n"
 	var m := ShaderMaterial.new()
 	m.shader = sh
+	if look == StageLook.GRIT:
+		m.shader = load("res://assets/shaders/grit_screen.gdshader")
+		m.set_shader_parameter("lut", load("res://assets/art/surface/grit_lut.png"))
+		_screen = m
 	m.set_shader_parameter("strength", style.vignette)
 	var r := ColorRect.new()
 	r.material = m

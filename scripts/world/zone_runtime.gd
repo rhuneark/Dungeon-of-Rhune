@@ -259,7 +259,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if Game.ui.phase != "playing" or Game.ui.dead:
 		return
 	if event.is_action_pressed("look_ink") or event.is_action_pressed("look_tabletop"):
-		View.set_look(StageLook.INK if event.is_action_pressed("look_ink") else StageLook.TABLETOP)
+		View.set_look(StageLook.GRIT if event.is_action_pressed("look_ink") else StageLook.HORDE)
 		Game.toast("Look: %s" % StageLook.NAMES[View.look], Palette.GOLD)
 		return
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:

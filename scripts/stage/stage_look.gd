@@ -1,13 +1,28 @@
 class_name StageLook
-## The two art directions. Same stage, same rules, different world: change a
+## The art directions. GRIT and HORDE play with artist-made models (Cast);
+## INK and TABLETOP are the older code-sculpted ones. Same stage, same rules, different world: change a
 ## number here and the whole look follows. The surface work is in
 ## assets/shaders/lit.gdshader (STYLE 0 / 1).
 
-const INK := 0
-const TABLETOP := 1
-const NAMES := ["Living Ink", "Haunted Tabletop"]
+const GRIT := 0
+const HORDE := 1
+const INK := 2
+const TABLETOP := 3
+const NAMES := ["32-Bit", "Horde", "Living Ink", "Haunted Tabletop"]
 
 const STYLES := [
+	{ # 32-bit: torchlit filth, drawn small in a few dozen colours
+		"background": Color.BLACK, "floor": Color("#808080"), "stone": Color("#8a8a8a"), "wood": Color("#7a5432"),
+		"accent": Color("#c8742c"), "sun": Color("#a7aec8"), "sun_energy": 1.7, "sun_dir": Vector3(-0.75, -1.0, -0.25),
+		"hero_energy": 5.0, "hero_range": 9.0, "hero_shadow": true, "vignette": 0.75,
+		"tall": 3.4, "low": 0.5, "splat": 0.9, "fade": 0.006,
+	},
+	{ # horde: bright chunky figures on cool violet stone, loud effects
+		"background": Color.BLACK, "floor": Color("#77738a"), "stone": Color("#8d89a0"), "wood": Color("#a5653a"),
+		"accent": Color("#58e0d0"), "sun": Color("#e4dcff"), "sun_energy": 2.6, "sun_dir": Vector3(-0.8, -1.0, -0.2),
+		"hero_energy": 2.4, "hero_range": 9.0, "hero_shadow": false, "vignette": 0.5,
+		"tall": 3.2, "low": 0.5, "splat": 1.0, "fade": 0.05,
+	},
 	{ # ink: quiet moonlit slate; the living are dark ink with one clean lit edge
 		"background": Color.BLACK, "floor": Color("#5d5e63"), "stone": Color("#73747a"), "wood": Color("#6a5647"),
 		"accent": Color(Palette.RHUNE), "sun": Color("#c3cde0"), "sun_energy": 2.0, "sun_dir": Vector3(-0.75, -1.0, -0.25),
@@ -25,6 +40,16 @@ const STYLES := [
 static var _shaders := {}
 
 
+static func modelled(look: int) -> bool:
+	return look <= HORDE
+
+
+## Textures the handmade shader paints surfaces with.
+static func surfaces(m: ShaderMaterial) -> void:
+	for p in [["tex_floor", "plate"], ["tex_brick", "stone"], ["tex_block", "wall"], ["tex_wood", "wood"], ["tex_grime", "wall"]]:
+		m.set_shader_parameter(p[0], load("res://assets/art/surface/%s.png" % p[1]))
+
+
 static func style(look: int) -> Dictionary:
 	return STYLES[clampi(look, 0, STYLES.size() - 1)]
 
@@ -32,9 +57,9 @@ static func style(look: int) -> Dictionary:
 ## The lit shader compiled for one style.
 static func shader(look: int) -> Shader:
 	if not _shaders.has(look):
-		var src: Shader = load("res://assets/shaders/lit.gdshader")
+		var src: Shader = load("res://assets/shaders/%s.gdshader" % ("handmade" if modelled(look) else "lit"))
 		var sh := Shader.new()
-		sh.code = src.code.replace("#define STYLE 0", "#define STYLE %d" % look)
+		sh.code = src.code.replace("#define STYLE 0", "#define STYLE %d" % (look % 2))
 		_shaders[look] = sh
 	return _shaders[look]
 

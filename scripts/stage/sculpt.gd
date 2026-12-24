@@ -119,6 +119,38 @@ func ball(at: Vector3, r: Vector3, col: Color, seg := 10, rings := 6) -> Sculpt:
 	return self
 
 
+## An artist-made piece (Cast.bake), scaled per axis from its own size and turned
+## with `turn()`. Greys count as stone, the rest as `kind`.
+func model(path: String, at: Vector3, size: Vector3, yaw := 0.0, dye := Color.WHITE, stone := true) -> Sculpt:
+	var b := Cast.bake("room/" + path)
+	var box: AABB = b.box
+	var foot := Vector3(box.get_center().x, box.position.y, box.get_center().z)
+	var keep := xf
+	var keep_kind := mat
+	xf = xf * Transform3D(Basis(Vector3.UP, yaw).scaled_local(size), at)
+	var turned := xf.basis.orthonormalized()
+	for p in b.parts:
+		for i in p[0].size():
+			var c: Color = p[2][i]
+			mat = STONE if stone and c.s < 0.28 else keep_kind
+			var v: Vector3 = p[0][i] - foot
+			c *= dye
+			st.set_color(Color(c.r, c.g, c.b, glow))
+			st.set_uv(Vector2(mat, 0))
+			st.set_normal(turned * p[1][i])
+			st.add_vertex(xf * v)
+			count += 1
+	xf = keep
+	mat = keep_kind
+	return self
+
+
+## The same, uniformly scaled so its longest floor side (or height) is `span`.
+func fit(path: String, at: Vector3, span: float, yaw := 0.0, dye := Color.WHITE, by_height := false, stone := true) -> Sculpt:
+	var s: Vector3 = Cast.bake("room/" + path).box.size
+	return model(path, at, Vector3.ONE * (span / (s.y if by_height else maxf(s.x, s.z))), yaw, dye, stone)
+
+
 func lit(amount: float) -> Sculpt:
 	glow = amount
 	return self

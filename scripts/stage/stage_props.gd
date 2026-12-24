@@ -19,6 +19,8 @@ static func build(art: String, look: int, tint := Color.WHITE) -> Dictionary:
 	var wood: Color = st.wood
 	var s := Sculpt.new(Sculpt.STONE)
 	var o := {"solid": s, "flames": [], "light": [], "glows": []}
+	if StageLook.modelled(look) and RoomKit.prop(art, o, st):
+		return o
 	match art:
 		"brazier":
 			for k in 3:

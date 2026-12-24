@@ -41,7 +41,7 @@ func build(body: VBoxContainer) -> void:
 
 	body.add_child(UiKit.label("LOOK (F1 / F2 WHILE PLAYING)", "label", UiKit.DIM))
 	var look_row := UiKit.hbox(3)
-	for i in StageLook.NAMES.size():
+	for i in 2: # the older looks stay in the code only
 		var l: int = i
 		look_row.add_child(UiKit.button(StageLook.NAMES[i], func(): View.set_look(l), 6, View.look == i))
 	body.add_child(look_row)
